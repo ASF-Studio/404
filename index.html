@@ -173,7 +173,8 @@ function bridge(url){let s;try{s=new WebSocket(url)}catch{return log('رابط �
 async function begin(test){room=$('user').value.trim().replace(/^@/,'').toLowerCase();sand=test;$('err').textContent='';
  if(!room&&!sand)return $('err').textContent='اكتب حساب تيك توك';
  if(!img)return $('err').textContent='لحظة، الصورة ما تحملت';room=room||'sandbox';
- audio();put('user',$('user').value);put('ws',$('ws').value);put('ekey',$('ekey').value);$('setup').hidden=true;$('stage').hidden=false;$('test').hidden=!sand;
+ audio();window.speechSynthesis?.speak(new SpeechSynthesisUtterance(' ')); /* unlock phone speech inside the tap */
+ put('user',$('user').value);put('ws',$('ws').value);put('ekey',$('ekey').value);$('setup').hidden=true;$('stage').hidden=false;$('test').hidden=!sand;
  const rk=alien?room+'~alien2':room;if(alien)Object.assign(rig,ALIEN,{off:{}});let saved=get('rig'+rk);if(!sand&&db){const{data}=await db.from('c404_rigs').select('rig').eq('room',rk).maybeSingle();saved=data?.rig||saved}
  if(saved)Object.assign(rig,saved);sliders();navigator.wakeLock?.request('screen').catch(()=>{});say('أنا ٤٠٤، وصلت! حياكم الله');
  if(sand)return;const k=$('ekey').value.trim(),url=$('ws').value.trim()||(k&&'wss://ws.eulerstream.com?uniqueId='+encodeURIComponent(room)+'&apiKey='+encodeURIComponent(k));
