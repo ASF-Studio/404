@@ -42,6 +42,7 @@ video{width:120px;border-radius:14px;transform:scaleX(-1);position:fixed;top:10p
     <button id="mic" class="go">المايك شغال</button>
     <button id="lang">English</button>
     <button id="flip">اقلب الكاميرا</button>
+    <button id="cam">طفي الكاميرا</button>
     <button id="end">إنهاء المكالمة</button>
   </section>
   <p id="msg" role="alert"></p>
@@ -95,39 +96,75 @@ draw();
 /* false = صوت المتصفح (أسرع)، true = وظيفة tts */
 const USE_TTS = false;
 
-async function speak(text) {
-  $('say').textContent = text;
-  talking = true;
+let utter; /* نحتفظ فيه عشان المتصفح ما يضيعه */
+/* يرجع false إذا صوت المتصفح ما بدأ خلال ثانية ونص */
+async function browserSay(text) {
+  const synth = window.speechSynthesis;
+  if (!synth) return false;
+  synth.cancel();
+  await new Promise(ok => setTimeout(ok, 100));
+  if (!live) return true;
+  return new Promise(done => {
+    const u = utter = new SpeechSynthesisUtterance(text);
+    u.lang = /[\u0600-\u06FF]/.test(text) ? 'ar-SA' : 'en-US';
+    const voice = synth.getVoices().find(v => v.lang.replace('_', '-').startsWith(u.lang.slice(0, 2)));
+    if (voice) u.voice = voice;
+    u.rate = 1.1;
+    let limit, started = false;
+    const end = ok => { clearTimeout(noStart); clearTimeout(limit); done(ok); };
+    const noStart = setTimeout(() => { end(false); synth.cancel(); }, 1500);
+    u.onstart = () => {
+      started = true;
+      clearTimeout(noStart);
+      limit = setTimeout(() => { end(true); synth.cancel(); }, 2000 + text.length * 100);
+    };
+    u.onend = () => end(started);
+    u.onerror = e => end(e.error === 'interrupted' || e.error === 'canceled');
+    synth.resume();
+    synth.speak(u);
+  });
+}
+
+async function serverSay(text) {
   try {
-    if (!USE_TTS) throw 0;
     const r = await fetch(URL_ + '/functions/v1/tts', {
       method: 'POST',
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(5000),
       headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: text.slice(0, 250) })
     });
-    if (!r.ok) throw 0;
+    if (!r.ok) return false;
+    await ac.resume();
     const buf = await ac.decodeAudioData(await r.arrayBuffer());
-    if (!live) return;
+    if (!live) return true;
     await new Promise(done => {
       src = ac.createBufferSource();
       src.buffer = buf;
       src.connect(ac.destination);
-      src.onended = done;
+      const limit = setTimeout(done, buf.duration * 1000 + 1000);
+      src.onended = () => { clearTimeout(limit); done(); };
       src.start();
     });
+    return true;
   } catch {
-    if (live && window.speechSynthesis) await new Promise(done => {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = /[\u0600-\u06FF]/.test(text) ? 'ar-SA' : 'en-US';
-      u.rate = 1.15;
-      u.onend = u.onerror = done;
-      setTimeout(done, 20000);
-      speechSynthesis.speak(u);
-    });
+    return false;
   }
+}
+
+async function speak(text) {
+  $('say').textContent = text;
+  talking = true;
+  rec?.abort();
+  const [first, second] = USE_TTS ? [serverSay, browserSay] : [browserSay, serverSay];
+  if (!await first(text) && live && !await second(text)) msg('الصوت ما اشتغل، اقرأ الرد فوق');
   talking = false;
 }
+
+/* اضغط على 404 عشان يسكت ويسمعك */
+$('cv').onclick = () => {
+  window.speechSynthesis?.cancel();
+  try { src?.stop(); } catch {}
+};
 
 /* لقطة صغيرة من الكاميرا */
 function snap() {
@@ -151,7 +188,13 @@ async function ask(text) {
   history.push({ role: 'user', content: text });
   history = history.slice(-5);
   if (history[0].role !== 'user') history.shift();
-  const { data, error } = await db.functions.invoke('call404', { body: { messages: history, image: snap() } });
+  let data, error;
+  try {
+    ({ data, error } = await Promise.race([
+      db.functions.invoke('call404', { body: { messages: history, image: snap() } }),
+      new Promise((_, no) => setTimeout(() => no(new Error('تأخر الرد، جرب مرة ثانية')), 12000))
+    ]));
+  } catch (e) { error = e; }
   if (data?.reply) {
     history.push({ role: 'assistant', content: data.reply });
     await speak(data.reply);
@@ -159,7 +202,7 @@ async function ask(text) {
     const detail = error ? `${error.context?.status ?? ''} ${await error.context?.text?.() ?? error.message}` : 'رد فاضي';
     history.pop();
     $('say').textContent = '';
-    msg('ما قدرت أرد: ' + detail);
+    msg(detail.includes('429') ? 'وصلت حد الاستخدام المجاني، انتظر دقيقة' : 'ما قدرت أرد: ' + detail);
   }
   busy = false;
   listen();
@@ -230,6 +273,8 @@ $('call').onclick = async () => {
   live = true;
   facing = 'user';
   await openCamera();
+  camLabel();
+  $('heard').textContent = '';
   history = [];
   show('room');
   busy = true;
@@ -258,8 +303,21 @@ async function openCamera() {
   v.style.transform = facing === 'user' ? 'scaleX(-1)' : 'none';
   v.play().catch(() => {});
 }
-$('flip').onclick = async () => {
+$('cam').onclick = async () => {
   if (flipping || !live) return;
+  flipping = true;
+  if (stream) {
+    stream.getTracks().forEach(x => x.stop());
+    stream = null;
+    $('me').srcObject = null;
+    $('me').hidden = true;
+  } else await openCamera();
+  camLabel();
+  flipping = false;
+};
+const camLabel = () => $('cam').textContent = stream ? 'طفي الكاميرا' : 'شغل الكاميرا';
+$('flip').onclick = async () => {
+  if (flipping || !live || !stream) return;
   flipping = true;
   facing = facing === 'user' ? 'environment' : 'user';
   await openCamera();
