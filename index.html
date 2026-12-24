@@ -36,6 +36,7 @@ video{width:120px;border-radius:14px;transform:scaleX(-1);position:fixed;top:10p
   <section id="room" hidden>
     <video id="me" autoplay muted playsinline></video>
     <canvas id="cv" width="438" height="500"></canvas>
+    <p id="heard"></p>
     <p id="say" aria-live="polite"></p>
     <input id="text" placeholder="أو اكتب هنا">
     <button id="mic" class="go">المايك شغال</button>
@@ -133,10 +134,10 @@ function snap() {
   const v = $('me');
   if (!stream || !v.videoWidth) return null;
   const k = document.createElement('canvas');
-  k.width = 512;
-  k.height = Math.round(512 * v.videoHeight / v.videoWidth);
+  k.width = 384;
+  k.height = Math.round(384 * v.videoHeight / v.videoWidth);
   k.getContext('2d').drawImage(v, 0, 0, k.width, k.height);
-  return k.toDataURL('image/jpeg', 0.7).split(',')[1];
+  return k.toDataURL('image/jpeg', 0.6).split(',')[1];
 }
 
 async function ask(text) {
@@ -145,9 +146,10 @@ async function ask(text) {
   busy = true;
   rec?.abort();
   msg('');
+  $('heard').textContent = 'أنت: ' + text;
   $('say').textContent = 'لحظة...';
   history.push({ role: 'user', content: text });
-  history = history.slice(-9);
+  history = history.slice(-5);
   if (history[0].role !== 'user') history.shift();
   const { data, error } = await db.functions.invoke('call404', { body: { messages: history, image: snap() } });
   if (data?.reply) {
@@ -172,7 +174,23 @@ function listen() {
   rec?.abort();
   const r = rec = new SR();
   r.lang = lang;
-  r.onresult = e => ask(e.results[0][0].transcript);
+  /* نكتب كلامك كامل، ونرسله إذا سكتّ ثانية ونص */
+  let wait, said = '';
+  const send = () => {
+    clearTimeout(wait);
+    const full = said;
+    said = '';
+    if (full && !busy && !muted) ask(full);
+  };
+  r.continuous = true;
+  r.interimResults = true;
+  r.onresult = e => {
+    if (rec !== r || busy) return;
+    said = Array.from(e.results, x => x[0].transcript).join(' ');
+    $('heard').textContent = 'أنت: ' + said;
+    clearTimeout(wait);
+    wait = setTimeout(() => { if (rec === r) send(); }, 1500);
+  };
   r.onerror = e => {
     if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) {
       muted = true;
@@ -180,7 +198,11 @@ function listen() {
       msg('ما قدرت أفتح المايك، اسمح له ثم اضغط زر المايك');
     }
   };
-  r.onend = () => { if (rec === r) setTimeout(() => { if (rec === r) listen(); }, 150); };
+  r.onend = () => {
+    if (rec !== r) return clearTimeout(wait);
+    send();
+    setTimeout(() => { if (rec === r) listen(); }, 150);
+  };
   r.start();
 }
 $('mic').onclick = () => {
