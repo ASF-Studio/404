@@ -90,10 +90,14 @@ function draw(t = 0) {
 }
 draw();
 
+/* false = صوت المتصفح (أسرع)، true = وظيفة tts */
+const USE_TTS = false;
+
 async function speak(text) {
   $('say').textContent = text;
   talking = true;
   try {
+    if (!USE_TTS) throw 0;
     const r = await fetch(URL_ + '/functions/v1/tts', {
       method: 'POST',
       signal: AbortSignal.timeout(8000),
@@ -114,12 +118,24 @@ async function speak(text) {
     if (live && window.speechSynthesis) await new Promise(done => {
       const u = new SpeechSynthesisUtterance(text);
       u.lang = /[\u0600-\u06FF]/.test(text) ? 'ar-SA' : 'en-US';
+      u.rate = 1.15;
       u.onend = u.onerror = done;
       setTimeout(done, 20000);
       speechSynthesis.speak(u);
     });
   }
   talking = false;
+}
+
+/* لقطة صغيرة من الكاميرا */
+function snap() {
+  const v = $('me');
+  if (!stream || !v.videoWidth) return null;
+  const k = document.createElement('canvas');
+  k.width = 512;
+  k.height = Math.round(512 * v.videoHeight / v.videoWidth);
+  k.getContext('2d').drawImage(v, 0, 0, k.width, k.height);
+  return k.toDataURL('image/jpeg', 0.7).split(',')[1];
 }
 
 async function ask(text) {
@@ -132,7 +148,7 @@ async function ask(text) {
   history.push({ role: 'user', content: text });
   history = history.slice(-9);
   if (history[0].role !== 'user') history.shift();
-  const { data, error } = await db.functions.invoke('call404', { body: { messages: history } });
+  const { data, error } = await db.functions.invoke('call404', { body: { messages: history, image: snap() } });
   if (data?.reply) {
     history.push({ role: 'assistant', content: data.reply });
     await speak(data.reply);
@@ -163,7 +179,7 @@ function listen() {
       msg('ما قدرت أفتح المايك، اسمح له ثم اضغط زر المايك');
     }
   };
-  r.onend = () => { if (rec === r) setTimeout(() => { if (rec === r) listen(); }, 400); };
+  r.onend = () => { if (rec === r) setTimeout(() => { if (rec === r) listen(); }, 150); };
   r.start();
 }
 $('mic').onclick = () => {
