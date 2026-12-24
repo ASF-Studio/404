@@ -42,7 +42,7 @@ video{width:120px;border-radius:14px;transform:scaleX(-1);position:fixed;top:10p
     <button id="mic" class="go">المايك شغال</button>
     <button id="lang">English</button>
     <button id="flip">اقلب الكاميرا</button>
-    <button id="cam">طفي الكاميرا</button>
+    <button id="cam">اقفل الكاميرا</button>
     <button id="end">إنهاء المكالمة</button>
   </section>
   <p id="msg" role="alert"></p>
@@ -134,7 +134,7 @@ async function serverSay(text) {
       body: JSON.stringify({ text: text.slice(0, 250) })
     });
     if (!r.ok) return false;
-    await ac.resume();
+    ac.resume();
     const buf = await ac.decodeAudioData(await r.arrayBuffer());
     if (!live) return true;
     await new Promise(done => {
@@ -181,6 +181,7 @@ async function ask(text) {
   text = text.trim().slice(0, 300);
   if (!text || busy || !live) return;
   busy = true;
+  busyAt = Date.now();
   rec?.abort();
   msg('');
   $('heard').textContent = 'أنت: ' + text;
@@ -212,27 +213,20 @@ async function ask(text) {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let lang = 'ar-SA', muted = false;
 const micLabel = () => $('mic').textContent = muted ? 'المايك مقفل' : 'المايك شغال';
+let active = false, activeAt = 0, busyAt = 0;
 function listen() {
   if (!SR || !live || busy || muted) return;
   rec?.abort();
   const r = rec = new SR();
+  let said = '';
   r.lang = lang;
-  /* نكتب كلامك كامل، ونرسله إذا سكتّ ثانية ونص */
-  let wait, said = '';
-  const send = () => {
-    clearTimeout(wait);
-    const full = said;
-    said = '';
-    if (full && !busy && !muted) ask(full);
-  };
-  r.continuous = true;
+  r.continuous = false;   /* جملة وحدة، والمتصفح يعرف متى خلصت */
   r.interimResults = true;
   r.onresult = e => {
     if (rec !== r || busy) return;
     said = Array.from(e.results, x => x[0].transcript).join(' ');
     $('heard').textContent = 'أنت: ' + said;
-    clearTimeout(wait);
-    wait = setTimeout(() => { if (rec === r) send(); }, 1500);
+    activeAt = Date.now();
   };
   r.onerror = e => {
     if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) {
@@ -242,12 +236,26 @@ function listen() {
     }
   };
   r.onend = () => {
-    if (rec !== r) return clearTimeout(wait);
-    send();
-    setTimeout(() => { if (rec === r) listen(); }, 150);
+    if (rec !== r) return;
+    active = false;
+    if (said && !busy && !muted) ask(said);
+    else setTimeout(() => { if (rec === r) listen(); }, 200);
   };
-  r.start();
+  active = true;
+  activeAt = Date.now();
+  try { r.start(); } catch { active = false; }
 }
+/* حارس: إذا علق الاستماع أو الرد نرجعه */
+setInterval(() => {
+  if (!live) return;
+  const now = Date.now();
+  if (busy) {
+    if (now - busyAt > 30000) { busy = false; talking = false; window.speechSynthesis?.cancel(); listen(); }
+  } else if (!muted) {
+    if (!active) listen();
+    else if (now - activeAt > 10000) { activeAt = now; try { rec.stop(); } catch {} setTimeout(() => { if (!busy && now >= activeAt) listen(); }, 1000); }
+  }
+}, 1000);
 $('mic').onclick = () => {
   if (!SR) return msg('متصفحك ما يدعم سماع الصوت، اكتب بدل الكلام');
   muted = !muted;
@@ -278,6 +286,7 @@ $('call').onclick = async () => {
   history = [];
   show('room');
   busy = true;
+  busyAt = Date.now();
   muted = false;
   micLabel();
   if (!SR) msg('متصفحك ما يدعم سماع الصوت، اكتب بدل الكلام');
@@ -315,7 +324,7 @@ $('cam').onclick = async () => {
   camLabel();
   flipping = false;
 };
-const camLabel = () => $('cam').textContent = stream ? 'طفي الكاميرا' : 'شغل الكاميرا';
+const camLabel = () => $('cam').textContent = stream ? 'اقفل الكاميرا' : 'افتح الكاميرا';
 $('flip').onclick = async () => {
   if (flipping || !live || !stream) return;
   flipping = true;
