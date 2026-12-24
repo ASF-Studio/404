@@ -27,6 +27,13 @@ header img{width:40px;height:40px;object-fit:contain}
 .m img,#preview img{display:block;max-width:220px;border-radius:12px}
 #preview{padding:0 10px;display:flex;gap:8px;align-items:center}
 textarea{flex:1;min-width:0;resize:none;cursor:text}
+#list>*{flex-shrink:0}
+.code{border:1px solid #c5cede;border-radius:12px;overflow:hidden;margin:8px 0;background:#fff}
+.code pre{margin:0;padding:12px;overflow:auto;max-height:320px;direction:ltr;text-align:left;font:14px/1.5 ui-monospace,monospace}
+.bar{display:flex;gap:6px;padding:6px;flex-wrap:wrap}
+.bar button,.bar input{font-size:14px;padding:6px 10px}
+.bar .on{background:#10d98a}
+.code iframe{width:100%;height:320px;border:0;border-top:1px solid #c5cede;background:#fff}
 #msg{text-align:center;color:#c0283a;margin:4px}
 </style>
 </head>
@@ -87,6 +94,79 @@ function add(who, text, image) {
   d.scrollIntoView();
   return t;
 }
+function button(bar, label, run) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.onclick = () => run(b);
+  bar.append(b);
+  return b;
+}
+function copy(b, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    const old = b.textContent;
+    b.textContent = 'تم النسخ';
+    setTimeout(() => b.textContent = old, 1500);
+  }).catch(() => msg('ما قدرت أنسخ'));
+}
+function codeBox(lang, code) {
+  const box = document.createElement('div'), bar = document.createElement('div'), pre = document.createElement('pre');
+  box.className = 'code';
+  bar.className = 'bar';
+  pre.textContent = code;
+  button(bar, 'نسخ الكود', b => copy(b, code));
+  if (/^(html|svg)$/i.test(lang) || /^\s*<(!doctype|html|svg)/i.test(code)) {
+    let frame;
+    button(bar, 'معاينة', b => {
+      if (frame) { frame.remove(); frame = null; b.textContent = 'معاينة'; return; }
+      frame = document.createElement('iframe');
+      frame.sandbox = 'allow-scripts';  /* معزول عن تطبيقك وحسابك */
+      frame.srcdoc = code;
+      box.append(frame);
+      b.textContent = 'إخفاء المعاينة';
+    });
+  }
+  box.append(bar, pre);
+  return box;
+}
+function render(out, reply) {
+  out.textContent = '';
+  const parts = reply.split(/```([\w+-]*)[^\S\n]*\n([\s\S]*?)(?:```|$)/);
+  for (let i = 0; i < parts.length; i += 3) {
+    if (parts[i].trim()) out.append(parts[i].trim());
+    if (i + 2 < parts.length) out.append(codeBox(parts[i + 1], parts[i + 2]));
+  }
+  const bar = document.createElement('div');
+  bar.className = 'bar';
+  button(bar, 'نسخ', b => copy(b, reply));
+  let form;
+  const like = button(bar, '👍', () => {
+    like.classList.add('on');
+    dislike.classList.remove('on');
+    form?.remove();
+    form = null;
+  });
+  const dislike = button(bar, '👎', () => {
+    dislike.classList.add('on');
+    like.classList.remove('on');
+    if (form) return;
+    form = document.createElement('div');
+    form.className = 'bar';
+    const why = document.createElement('input');
+    why.placeholder = 'وش اللي ما عجبك؟';
+    form.append(why);
+    button(form, 'عدّلها', () => {
+      if (busy || !why.value.trim()) return;
+      $('text').value = `ما عجبني في ردك اللي أوله "${reply.slice(0, 100)}": ${why.value.trim()}. عدّله.`;
+      form.remove();
+      form = null;
+      send();
+    });
+    bar.after(form);
+  });
+  like.ariaLabel = 'عجبني';
+  dislike.ariaLabel = 'ما عجبني';
+  out.append(bar);
+}
 function clearPhoto() {
   pending = '';
   $('photo').value = '';
@@ -142,7 +222,7 @@ async function send() {
   if (id !== chatId) return;
   if (data?.reply) {
     history.push({ role: 'assistant', content: data.reply });
-    out.textContent = data.reply;
+    render(out, data.reply);
   } else {
     history.pop();
     out.textContent = 'ما قدرت أرد';
