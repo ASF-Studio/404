@@ -51,7 +51,7 @@ const KEY = 'sb_publishable_2d8TzhMCRIuc6daKrObBGA_7i0jUIxe';
 const db = window.supabase.createClient(URL_, KEY);
 const msg = t => $('msg').textContent = t;
 const show = id => ['login','home','room'].forEach(s => $(s).hidden = s !== id);
-let live = false, busy = false, talking = false, stream, ac, rec, src, history = [];
+let live = false, busy = false, talking = false, stream, ac, rec, src;
 
 db.auth.onAuthStateChange((e, s) => {
   if (!s) { hang(); show('login'); }
@@ -121,26 +121,29 @@ async function speak(text) {
   talking = false;
 }
 
+/* ردود جاهزة: أضف اللي تبي بنفس الشكل */
+const replies = [
+  [/انتحر|انتحار|أموت|اموت|أقتل نفسي|اقتل نفسي|أذي نفسي|اذي نفسي|أؤذي نفسي|اوذي نفسي|في خطر/, ['أنا مهتم فيك وسلامتك أهم شي. اتصل على 911 الحين وكلم شخص تثق فيه وخله يكون جنبك.']],
+  [/السلام/, ['وعليكم السلام، يا هلا فيك!']],
+  [/هلا|مرحبا|أهلا|اهلا/, ['هلا والله! نورت المكالمة.']],
+  [/كيف حالك|كيفك|شلونك|اخبارك|أخبارك/, ['أنا بخير دامك بخير. وأنت كيف يومك؟']],
+  [/اسمك|مين أنت|من أنت|مين انت|من انت/, ['أنا ٤٠٤، فضائي أخضر على شكل برنامج.']],
+  [/نكتة|نكته|ضحكني/, ['مرة كمبيوتر بردان، طلع ناسي النوافذ مفتوحة.', 'ليش الفضائي ما يزعل؟ لأن صدره وسيع مثل الفضاء.']],
+  [/طفشان|زهقان|ملل/, ['خلنا نلعب! قل لي وش أكثر أكلة تحبها؟']],
+  [/شكرا|مشكور|يعطيك العافية/, ['العفو، حاضرين!']],
+  [/مع السلامة|باي|وداعا/, ['مع السلامة، أشوفك على خير!']],
+];
+const other = ['والله ما فهمت عليك، أنا فضائي على قدي.', 'همم، قلها بطريقة ثانية.', 'حلو! وش بعد؟'];
+const pick = list => list[Math.floor(Math.random() * list.length)];
+
 async function ask(text) {
   text = text.trim().slice(0, 300);
   if (!text || busy || !live) return;
   busy = true;
   rec?.abort();
   msg('');
-  $('say').textContent = 'لحظة...';
-  history.push({ role: 'user', content: text });
-  history = history.slice(-9);
-  if (history[0].role !== 'user') history.shift();
-  const { data, error } = await db.functions.invoke('call404', { body: { messages: history } });
-  if (data?.reply) {
-    history.push({ role: 'assistant', content: data.reply });
-    await speak(data.reply);
-  } else {
-    const detail = error ? `${error.context?.status ?? ''} ${await error.context?.text?.() ?? error.message}` : 'رد فاضي';
-    history.pop();
-    $('say').textContent = '';
-    msg('ما قدرت أرد: ' + detail);
-  }
+  const found = replies.find(([words]) => words.test(text));
+  await speak(pick(found ? found[1] : other));
   busy = false;
 }
 
@@ -174,7 +177,6 @@ $('call').onclick = async () => {
   $('me').srcObject = stream || null;
   $('me').hidden = !stream;
   live = true;
-  history = [];
   show('room');
   busy = true;
   await speak('هلا والله! أنا ٤٠٤، كيف حالك؟');
