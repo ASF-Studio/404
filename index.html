@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>404</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9IiNlYWZmZjQiLz4KICA8ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMzIwIiByeD0iMTQyIiByeT0iMTMwIiBmaWxsPSIjMmVlNTlkIi8+CiAgPHBhdGggZD0iTTE0NiAyMDhjMC05MCA0Ni0xNDYgMTEwLTE0NnMxMTAgNTYgMTEwIDE0NnoiIGZpbGw9IiMwYjdhNGIiLz4KICA8cmVjdCB4PSI4MCIgeT0iMTk0IiB3aWR0aD0iMzUyIiBoZWlnaHQ9IjQyIiByeD0iMjEiIGZpbGw9IiMwYjdhNGIiLz4KICA8cmVjdCB4PSIxNDgiIHk9IjE2MCIgd2lkdGg9IjIxNiIgaGVpZ2h0PSIyNiIgZmlsbD0iIzEwYjg3MyIvPgo8L3N2Zz4K">
 <link rel="apple-touch-icon" href="icon.png">
@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0b7a4b">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
-*{box-sizing:border-box}
+*{box-sizing:border-box;touch-action:pan-x pan-y}
 body{margin:0;background:#f7f9fc;color:#14213d;font:17px system-ui,sans-serif}
 [hidden]{display:none!important}
 input,textarea,button,label.btn{font:inherit;padding:11px 14px;border:1px solid #c5cede;border-radius:14px;background:#fff;color:inherit;cursor:pointer}
@@ -23,17 +23,17 @@ header img{width:40px;height:40px;object-fit:contain}
 #list{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:12px}
 .m{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;max-width:90%}
 .me{align-self:flex-start;background:#e3f9ef;padding:10px 14px;border-radius:18px}
-.bot{align-self:stretch}
+.bot{align-self:stretch;max-width:100%}
 .m img,#preview img{display:block;max-width:220px;border-radius:12px}
 #preview{padding:0 10px;display:flex;gap:8px;align-items:center}
 textarea{flex:1;min-width:0;resize:none;cursor:text}
 #list>*{flex-shrink:0}
-.code{border:1px solid #c5cede;border-radius:12px;overflow:hidden;margin:8px 0;background:#fff}
-.code pre{margin:0;padding:12px;overflow:auto;max-height:320px;direction:ltr;text-align:left;font:14px/1.5 ui-monospace,monospace}
+.code{width:100%;border:1px solid #c5cede;border-radius:12px;overflow:hidden;margin:8px 0;background:#fff}
+.code pre{margin:0;padding:12px;overflow:auto;height:360px;white-space:pre;tab-size:2;direction:ltr;text-align:left;font:14px/1.5 ui-monospace,monospace}
 .bar{display:flex;gap:6px;padding:6px;flex-wrap:wrap}
 .bar button,.bar input{font-size:14px;padding:6px 10px}
 .bar .on{background:#10d98a}
-.code iframe{width:100%;height:320px;border:0;border-top:1px solid #c5cede;background:#fff}
+.code iframe{display:block;width:100%;height:360px;border:0;background:#fff}
 #msg{text-align:center;color:#c0283a;margin:4px}
 </style>
 </head>
@@ -60,6 +60,9 @@ textarea{flex:1;min-width:0;resize:none;cursor:text}
 <script>
 'use strict';
 const $ = i => document.getElementById(i);
+/* منع التكبير (الآيفون يتجاهل إعداد الصفحة) */
+for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault());
+document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 const db = window.supabase.createClient('https://ayfxtomfqrantxmpqgof.supabase.co', 'sb_publishable_2d8TzhMCRIuc6daKrObBGA_7i0jUIxe');
 const msg = t => $('msg').textContent = t;
 let history = [], pending = '', lastImage = '', busy = false, chatId = 0;
@@ -117,12 +120,19 @@ function codeBox(lang, code) {
   if (/^(html|svg)$/i.test(lang) || /^\s*<(!doctype|html|svg)/i.test(code)) {
     let frame;
     button(bar, 'معاينة', b => {
-      if (frame) { frame.remove(); frame = null; b.textContent = 'معاينة'; return; }
+      if (frame) {
+        frame.remove();
+        frame = null;
+        pre.hidden = false;
+        b.textContent = 'معاينة';
+        return;
+      }
       frame = document.createElement('iframe');
       frame.sandbox = 'allow-scripts';  /* معزول عن تطبيقك وحسابك */
       frame.srcdoc = code;
+      pre.hidden = true;  /* المعاينة مكان الكود */
       box.append(frame);
-      b.textContent = 'إخفاء المعاينة';
+      b.textContent = 'رجوع للكود';
     });
   }
   box.append(bar, pre);
