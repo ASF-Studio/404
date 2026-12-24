@@ -40,6 +40,7 @@ video{width:120px;border-radius:14px;transform:scaleX(-1);position:fixed;top:10p
     <input id="text" placeholder="أو اكتب هنا">
     <button id="mic" class="go">المايك شغال</button>
     <button id="lang">English</button>
+    <button id="flip">اقلب الكاميرا</button>
     <button id="end">إنهاء المكالمة</button>
   </section>
   <p id="msg" role="alert"></p>
@@ -204,14 +205,9 @@ $('call').onclick = async () => {
   ac.resume();
   window.speechSynthesis?.speak(new SpeechSynthesisUtterance(' '));
   msg('');
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-  } catch {
-    msg('ما قدرت أفتح الكاميرا، اسمح لها من إعدادات المتصفح');
-  }
-  $('me').srcObject = stream || null;
-  $('me').hidden = !stream;
   live = true;
+  facing = 'user';
+  await openCamera();
   history = [];
   show('room');
   busy = true;
@@ -222,6 +218,37 @@ $('call').onclick = async () => {
   busy = false;
   listen();
 };
+/* قلب الكاميرا: أمامية أو خلفية */
+let facing = 'user', flipping = false;
+async function openCamera() {
+  stream?.getTracks().forEach(x => x.stop());
+  stream = null;
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false });
+    if (!live) return s.getTracks().forEach(x => x.stop());
+    stream = s;
+  } catch {
+    msg('ما قدرت أفتح الكاميرا، اسمح لها من إعدادات المتصفح');
+  }
+  const v = $('me');
+  v.srcObject = stream;
+  v.hidden = !stream;
+  v.style.transform = facing === 'user' ? 'scaleX(-1)' : 'none';
+  v.play().catch(() => {});
+}
+$('flip').onclick = async () => {
+  if (flipping || !live) return;
+  flipping = true;
+  facing = facing === 'user' ? 'environment' : 'user';
+  await openCamera();
+  flipping = false;
+};
+
+/* إذا وقفت صورة الكاميرا وقت الكلام، نشغلها من جديد */
+const resumeVideo = () => { if (live && stream) $('me').play().catch(() => {}); };
+$('me').onpause = () => setTimeout(resumeVideo, 100);
+setInterval(() => { if ($('me').paused) resumeVideo(); }, 500);
+
 function hang() {
   live = false;
   busy = false;
