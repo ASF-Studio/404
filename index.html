@@ -38,7 +38,8 @@ video{width:120px;border-radius:14px;transform:scaleX(-1);position:fixed;top:10p
     <canvas id="cv" width="438" height="500"></canvas>
     <p id="say" aria-live="polite"></p>
     <input id="text" placeholder="أو اكتب هنا">
-    <button id="mic" class="go">تكلم</button>
+    <button id="mic" class="go">المايك شغال</button>
+    <button id="lang">English</button>
     <button id="end">إنهاء المكالمة</button>
   </section>
   <p id="msg" role="alert"></p>
@@ -112,7 +113,7 @@ async function speak(text) {
   } catch {
     if (live && window.speechSynthesis) await new Promise(done => {
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ar-SA';
+      u.lang = /[\u0600-\u06FF]/.test(text) ? 'ar-SA' : 'en-US';
       u.onend = u.onerror = done;
       setTimeout(done, 20000);
       speechSynthesis.speak(u);
@@ -142,20 +143,41 @@ async function ask(text) {
     msg('ما قدرت أرد: ' + detail);
   }
   busy = false;
+  listen();
 }
 
+/* الاستماع التلقائي: يسمعك بعد ما يخلص كلامه */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let lang = 'ar-SA', muted = false;
+const micLabel = () => $('mic').textContent = muted ? 'المايك مقفل' : 'المايك شغال';
+function listen() {
+  if (!SR || !live || busy || muted) return;
+  rec?.abort();
+  const r = rec = new SR();
+  r.lang = lang;
+  r.onresult = e => ask(e.results[0][0].transcript);
+  r.onerror = e => {
+    if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) {
+      muted = true;
+      micLabel();
+      msg('ما قدرت أفتح المايك، اسمح له ثم اضغط زر المايك');
+    }
+  };
+  r.onend = () => { if (rec === r) setTimeout(() => { if (rec === r) listen(); }, 400); };
+  r.start();
+}
 $('mic').onclick = () => {
   if (!SR) return msg('متصفحك ما يدعم سماع الصوت، اكتب بدل الكلام');
-  if (busy) return;
-  rec?.abort();
-  rec = new SR();
-  rec.lang = 'ar-SA';
-  rec.onresult = e => ask(e.results[0][0].transcript);
-  rec.onstart = () => $('mic').textContent = 'أسمعك...';
-  rec.onend = () => $('mic').textContent = 'تكلم';
-  rec.onerror = e => { if (e.error !== 'aborted') msg('ما سمعتك، اضغط تكلم مرة ثانية'); };
-  rec.start();
+  muted = !muted;
+  micLabel();
+  msg('');
+  if (muted) rec?.abort();
+  else listen();
+};
+$('lang').onclick = () => {
+  lang = lang === 'ar-SA' ? 'en-US' : 'ar-SA';
+  $('lang').textContent = lang === 'ar-SA' ? 'English' : 'عربي';
+  listen();
 };
 $('text').onkeydown = e => {
   if (e.key === 'Enter') { ask($('text').value); $('text').value = ''; }
@@ -177,8 +199,12 @@ $('call').onclick = async () => {
   history = [];
   show('room');
   busy = true;
+  muted = false;
+  micLabel();
+  if (!SR) msg('متصفحك ما يدعم سماع الصوت، اكتب بدل الكلام');
   await speak('هلا والله! أنا ٤٠٤، كيف حالك؟');
   busy = false;
+  listen();
 };
 function hang() {
   live = false;
