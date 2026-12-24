@@ -8,6 +8,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b7a4b">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
 *{box-sizing:border-box;touch-action:pan-x pan-y}
@@ -34,13 +35,16 @@ textarea{flex:1;min-width:0;resize:none;cursor:text}
 .bar button,.bar input{font-size:14px;padding:6px 10px}
 .bar .on{background:#10d98a}
 .code iframe{display:block;width:100%;height:360px;border:0;background:#fff}
-@media print{
-  body{background:#fff}
-  header,footer,#preview,#msg,.bar,.m:not(.print){display:none!important}
-  #chat,#list{display:block;height:auto;overflow:visible}
-  .m{max-width:100%}
-  .code pre{height:auto;max-height:none;white-space:pre-wrap}
-}
+#more{position:relative}
+#more summary{list-style:none;cursor:pointer;display:flex;padding:12px;border:1px solid #c5cede;border-radius:14px;background:#fff}
+#more summary::-webkit-details-marker{display:none}
+#more div{position:absolute;bottom:56px;right:0;display:flex;flex-direction:column;gap:6px;width:200px;z-index:2}
+footer button{display:flex;align-items:center;justify-content:center;width:46px;height:46px;padding:0;flex-shrink:0}
+#mic.on{background:#ffd9de}
+.bar button{display:inline-flex;align-items:center;gap:4px}
+.pdfdoc{background:#fff;color:#14213d;padding:10px}
+.pdfdoc .bar{display:none}
+.pdfdoc .code pre{height:auto;white-space:pre-wrap}
 #msg{text-align:center;color:#c0283a;margin:4px}
 </style>
 </head>
@@ -58,10 +62,13 @@ textarea{flex:1;min-width:0;resize:none;cursor:text}
   <div id="list" aria-live="polite"></div>
   <div id="preview" hidden><img id="thumb" alt="الصورة المختارة"><button id="drop">شيل الصورة</button></div>
   <footer>
-    <label class="btn">📷<input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
-    <label class="btn" title="لقطة شاشة أو صورة">🖼️<input id="shot" type="file" accept="image/*" hidden></label>
+    <details id="more"><summary aria-label="إرفاق"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div>
+      <label class="btn">الكاميرا<input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
+      <label class="btn">الصور ولقطة الشاشة<input id="shot" type="file" accept="image/*" hidden></label>
+    </div></details>
     <textarea id="text" rows="1" placeholder="اكتب رسالتك"></textarea>
-    <button class="go" id="send">إرسال</button>
+    <button id="mic" aria-label="تكلم"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button class="go" id="send" aria-label="إرسال"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
   </footer>
 </section>
 <p id="msg" role="alert"></p>
@@ -73,6 +80,13 @@ for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, 
 document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 const db = window.supabase.createClient('https://ayfxtomfqrantxmpqgof.supabase.co', 'sb_publishable_2d8TzhMCRIuc6daKrObBGA_7i0jUIxe');
 const msg = t => $('msg').textContent = t;
+const STOP_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>', SEND_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+let current;
+function idle() {
+  busy = false;
+  $('send').innerHTML = SEND_ICON;
+  $('send').ariaLabel = 'إرسال';
+}
 let history = [], pending = '', lastImage = '', busy = false, chatId = 0;
 
 db.auth.onAuthStateChange((e, s) => {
@@ -160,12 +174,21 @@ function prose(text) {
   });
   return box;
 }
-function savePdf(out) {
-  document.querySelectorAll('.print').forEach(x => x.classList.remove('print'));
-  out.closest('.m').classList.add('print');
-  window.print();
+function savePdf(out, b) {
+  if (!window.html2pdf) return msg('أداة PDF ما تحملت، تأكد من النت');
+  const page = document.createElement('div');
+  page.className = 'pdfdoc';
+  page.dir = 'rtl';
+  const body = out.cloneNode(true);
+  body.querySelectorAll('.bar, iframe').forEach(x => x.remove());
+  body.querySelectorAll('pre').forEach(x => x.hidden = false);
+  body.style.whiteSpace = 'pre-wrap';
+  page.append(body);
+  b.disabled = true;
+  html2pdf().set({ filename: '404.pdf', margin: 12, html2canvas: { scale: 2 }, jsPDF: { format: 'a4' }, pagebreak: { mode: ['css', 'legacy'] } })
+    .from(page).save().catch(() => msg('ما قدرت أسوي الملف')).finally(() => b.disabled = false);
 }
-function render(out, reply, done = true) {
+function render(out, reply, done = true, wantsPdf = false) {
   out.textContent = '';
   const parts = reply.split(/```([\w+-]*)[^\S\n]*\n([\s\S]*?)(?:```|$)/);
   for (let i = 0; i < parts.length; i += 3) {
@@ -175,16 +198,16 @@ function render(out, reply, done = true) {
   if (!done) return;
   const bar = document.createElement('div');
   bar.className = 'bar';
-  button(bar, 'PDF', () => savePdf(out));
+  if (wantsPdf) button(bar, 'تحميل ملف PDF', b => savePdf(out, b)).className = 'go';
   button(bar, 'نسخ', b => copy(b, reply));
   let form;
-  const like = button(bar, '👍', () => {
+  const like = button(bar, '', () => {
     like.classList.add('on');
     dislike.classList.remove('on');
     form?.remove();
     form = null;
   });
-  const dislike = button(bar, '👎', () => {
+  const dislike = button(bar, '', () => {
     dislike.classList.add('on');
     like.classList.remove('on');
     if (form) return;
@@ -202,6 +225,8 @@ function render(out, reply, done = true) {
     });
     bar.after(form);
   });
+  like.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
+  dislike.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   like.ariaLabel = 'عجبني';
   dislike.ariaLabel = 'ما عجبني';
   out.append(bar);
@@ -216,7 +241,8 @@ function reset() {
   chatId++;
   history = [];
   lastImage = '';
-  busy = false;
+  current?.abort();
+  idle();
   clearPhoto();
   $('list').textContent = '';
   msg('');
@@ -226,6 +252,7 @@ $('drop').onclick = clearPhoto;
 
 /* نصغر الصورة قبل الإرسال */
 function usePhoto(file) {
+  $('more').open = false;
   if (!file) return;
   const img = new Image();
   img.onload = () => {
@@ -250,6 +277,7 @@ $('text').onpaste = e => usePhoto([...e.clipboardData.files].find(f => f.type.st
 async function send() {
   const text = $('text').value.trim().slice(0, 2000) || (pending ? 'وش تشوف في الصورة؟' : '');
   if (!text || busy) return;
+  rec?.abort();
   busy = true;
   msg('');
   const id = chatId, image = pending;
@@ -261,7 +289,9 @@ async function send() {
   history = history.slice(-9);
   const out = add('bot', 'يفكر...'), list = $('list');
   let reply = '', timer;
-  const stop = new AbortController();
+  const stop = current = new AbortController();
+  $('send').innerHTML = STOP_ICON;
+  $('send').ariaLabel = 'إيقاف';
   /* إذا ما وصل شي 90 ثانية نوقف الانتظار */
   const wait = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), 90000); };
   wait();
@@ -289,20 +319,40 @@ async function send() {
     if (!reply) throw new Error('رد فاضي');
   } catch (e) {
     if (id !== chatId) return;
-    msg(e.name === 'AbortError' ? 'ما وصل رد، جرب مرة ثانية' : e.message);
+    if (!stop.byUser) msg(e.name === 'AbortError' ? 'ما وصل رد، جرب مرة ثانية' : e.message);
   }
   clearTimeout(timer);
   if (id !== chatId) return;
   if (reply) {
     history.push({ role: 'assistant', content: reply });
-    render(out, reply);
+    render(out, reply, true, /pdf|بي ?دي ?[اإ]ف/i.test(text));
   } else {
     history.pop();
-    out.textContent = 'ما قدرت أرد';
+    out.textContent = stop.byUser ? 'وقفت الرد' : 'ما قدرت أرد';
   }
-  busy = false;
+  idle();
 }
-$('send').onclick = send;
+$('send').onclick = () => {
+  if (!busy) return send();
+  current.byUser = true;
+  current.abort();
+};
+/* المايك: يكتب كلامك في المربع، وأنت ترسله */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec;
+$('mic').onclick = () => {
+  if (!SR) return msg('متصفحك ما يدعم المايك');
+  if (rec) return rec.stop();
+  const before = $('text').value;
+  rec = new SR();
+  rec.lang = 'ar-SA';
+  rec.interimResults = true;
+  rec.onresult = e => $('text').value = (before + ' ' + Array.from(e.results, x => x[0].transcript).join(' ')).trim();
+  rec.onerror = () => msg('ما سمعتك، تأكد من إذن المايك');
+  rec.onend = () => { rec = null; $('mic').classList.remove('on'); };
+  $('mic').classList.add('on');
+  rec.start();
+};
 $('text').onkeydown = e => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
 };
