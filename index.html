@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>404</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9IiNlYWZmZjQiLz4KICA8ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMzIwIiByeD0iMTQyIiByeT0iMTMwIiBmaWxsPSIjMmVlNTlkIi8+CiAgPHBhdGggZD0iTTE0NiAyMDhjMC05MCA0Ni0xNDYgMTEwLTE0NnMxMTAgNTYgMTEwIDE0NnoiIGZpbGw9IiMwYjdhNGIiLz4KICA8cmVjdCB4PSI4MCIgeT0iMTk0IiB3aWR0aD0iMzUyIiBoZWlnaHQ9IjQyIiByeD0iMjEiIGZpbGw9IiMwYjdhNGIiLz4KICA8cmVjdCB4PSIxNDgiIHk9IjE2MCIgd2lkdGg9IjIxNiIgaGVpZ2h0PSIyNiIgZmlsbD0iIzEwYjg3MyIvPgo8L3N2Zz4K">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b7a4b">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -28,6 +32,7 @@ textarea{flex:1;min-width:0;resize:none;cursor:text}
 </head>
 <body>
 <section id="login">
+  <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9IiNlYWZmZjQiLz4KICA8ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMzIwIiByeD0iMTQyIiByeT0iMTMwIiBmaWxsPSIjMmVlNTlkIi8+CiAgPHBhdGggZD0iTTE0NiAyMDhjMC05MCA0Ni0xNDYgMTEwLTE0NnMxMTAgNTYgMTEwIDE0NnoiIGZpbGw9IiMwYjdhNGIiLz4KICA8cmVjdCB4PSI4MCIgeT0iMTk0IiB3aWR0aD0iMzUyIiBoZWlnaHQ9IjQyIiByeD0iMjEiIGZpbGw9IiMwYjdhNGIiLz4KICA8cmVjdCB4PSIxNDgiIHk9IjE2MCIgd2lkdGg9IjIxNiIgaGVpZ2h0PSIyNiIgZmlsbD0iIzEwYjg3MyIvPgo8L3N2Zz4K" alt="" width="110" height="110" style="align-self:center;border-radius:24px">
   <h1>404</h1>
   <input id="email" type="email" dir="ltr" placeholder="الإيميل">
   <input id="pass" type="password" dir="ltr" placeholder="كلمة المرور (6 أحرف أو أكثر)">
@@ -35,7 +40,7 @@ textarea{flex:1;min-width:0;resize:none;cursor:text}
   <button id="up">حساب جديد</button>
 </section>
 <section id="chat" hidden>
-  <header><img src="404.png" alt=""><b>404</b><button id="new">محادثة جديدة</button><button id="out">خروج</button></header>
+  <header><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9IiNlYWZmZjQiLz4KICA8ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMzIwIiByeD0iMTQyIiByeT0iMTMwIiBmaWxsPSIjMmVlNTlkIi8+CiAgPHBhdGggZD0iTTE0NiAyMDhjMC05MCA0Ni0xNDYgMTEwLTE0NnMxMTAgNTYgMTEwIDE0NnoiIGZpbGw9IiMwYjdhNGIiLz4KICA8cmVjdCB4PSI4MCIgeT0iMTk0IiB3aWR0aD0iMzUyIiBoZWlnaHQ9IjQyIiByeD0iMjEiIGZpbGw9IiMwYjdhNGIiLz4KICA8cmVjdCB4PSIxNDgiIHk9IjE2MCIgd2lkdGg9IjIxNiIgaGVpZ2h0PSIyNiIgZmlsbD0iIzEwYjg3MyIvPgo8L3N2Zz4K" alt=""><b>404</b><button id="new">محادثة جديدة</button><button id="out">خروج</button></header>
   <div id="list" aria-live="polite"></div>
   <div id="preview" hidden><img id="thumb" alt="الصورة المختارة"><button id="drop">شيل الصورة</button></div>
   <footer>
