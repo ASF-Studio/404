@@ -34,6 +34,13 @@ textarea{flex:1;min-width:0;resize:none;cursor:text}
 .bar button,.bar input{font-size:14px;padding:6px 10px}
 .bar .on{background:#10d98a}
 .code iframe{display:block;width:100%;height:360px;border:0;background:#fff}
+@media print{
+  body{background:#fff}
+  header,footer,#preview,#msg,.bar,.m:not(.print){display:none!important}
+  #chat,#list{display:block;height:auto;overflow:visible}
+  .m{max-width:100%}
+  .code pre{height:auto;max-height:none;white-space:pre-wrap}
+}
 #msg{text-align:center;color:#c0283a;margin:4px}
 </style>
 </head>
@@ -52,6 +59,7 @@ textarea{flex:1;min-width:0;resize:none;cursor:text}
   <div id="preview" hidden><img id="thumb" alt="الصورة المختارة"><button id="drop">شيل الصورة</button></div>
   <footer>
     <label class="btn">📷<input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
+    <label class="btn" title="لقطة شاشة أو صورة">🖼️<input id="shot" type="file" accept="image/*" hidden></label>
     <textarea id="text" rows="1" placeholder="اكتب رسالتك"></textarea>
     <button class="go" id="send">إرسال</button>
   </footer>
@@ -128,7 +136,7 @@ function codeBox(lang, code) {
         return;
       }
       frame = document.createElement('iframe');
-      frame.sandbox = 'allow-scripts';  /* معزول عن تطبيقك وحسابك */
+      frame.sandbox = 'allow-scripts allow-downloads';  /* معزول عن تطبيقك وحسابك */
       frame.srcdoc = code;
       pre.hidden = true;  /* المعاينة مكان الكود */
       box.append(frame);
@@ -138,15 +146,36 @@ function codeBox(lang, code) {
   box.append(bar, pre);
   return box;
 }
-function render(out, reply) {
+/* نشيل رموز التنسيق ونخلي الروابط تنضغط */
+function prose(text) {
+  const box = document.createElement('div');
+  const clean = text.replace(/\*\*|`/g, '').replace(/^#{1,6} /gm, '').replace(/^\* /gm, '• ').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '$1: $2');
+  clean.split(/(https?:\/\/[^\s<>"'()]+[^\s<>"'().,،!؟?:])/).forEach((part, i) => {
+    if (i % 2 === 0) return box.append(part);
+    const a = document.createElement('a');
+    a.href = a.textContent = part;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    box.append(a);
+  });
+  return box;
+}
+function savePdf(out) {
+  document.querySelectorAll('.print').forEach(x => x.classList.remove('print'));
+  out.closest('.m').classList.add('print');
+  window.print();
+}
+function render(out, reply, done = true) {
   out.textContent = '';
   const parts = reply.split(/```([\w+-]*)[^\S\n]*\n([\s\S]*?)(?:```|$)/);
   for (let i = 0; i < parts.length; i += 3) {
-    if (parts[i].trim()) out.append(parts[i].trim());
+    if (parts[i].trim()) out.append(prose(parts[i].trim()));
     if (i + 2 < parts.length) out.append(codeBox(parts[i + 1], parts[i + 2]));
   }
+  if (!done) return;
   const bar = document.createElement('div');
   bar.className = 'bar';
+  button(bar, 'PDF', () => savePdf(out));
   button(bar, 'نسخ', b => copy(b, reply));
   let form;
   const like = button(bar, '👍', () => {
@@ -180,6 +209,7 @@ function render(out, reply) {
 function clearPhoto() {
   pending = '';
   $('photo').value = '';
+  $('shot').value = '';
   $('preview').hidden = true;
 }
 function reset() {
@@ -195,12 +225,11 @@ $('new').onclick = reset;
 $('drop').onclick = clearPhoto;
 
 /* نصغر الصورة قبل الإرسال */
-$('photo').onchange = () => {
-  const file = $('photo').files[0];
+function usePhoto(file) {
   if (!file) return;
   const img = new Image();
   img.onload = () => {
-    const k = Math.min(1, 768 / Math.max(img.width, img.height));
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
     const c = document.createElement('canvas');
     c.width = img.width * k;
     c.height = img.height * k;
@@ -213,7 +242,10 @@ $('photo').onchange = () => {
   };
   img.onerror = () => msg('ما قدرت أفتح الصورة');
   img.src = URL.createObjectURL(file);
-};
+}
+for (const id of ['photo', 'shot']) $(id).onchange = () => usePhoto($(id).files[0]);
+/* لصق لقطة الشاشة مباشرة في الكمبيوتر */
+$('text').onpaste = e => usePhoto([...e.clipboardData.files].find(f => f.type.startsWith('image/')));
 
 async function send() {
   const text = $('text').value.trim().slice(0, 2000) || (pending ? 'وش تشوف في الصورة؟' : '');
@@ -230,8 +262,8 @@ async function send() {
   const out = add('bot', 'يفكر...'), list = $('list');
   let reply = '', timer;
   const stop = new AbortController();
-  /* إذا ما وصل شي 40 ثانية نوقف الانتظار */
-  const wait = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), 40000); };
+  /* إذا ما وصل شي 90 ثانية نوقف الانتظار */
+  const wait = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), 90000); };
   wait();
   try {
     const { data: { session } } = await db.auth.getSession();
@@ -251,7 +283,7 @@ async function send() {
       reply += decoder.decode(value, { stream: true });
       /* ينزل مع الكتابة إلا إذا طلعت فوق تقرأ */
       const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
-      out.textContent = reply;
+      render(out, reply, false);
       if (atEnd) list.scrollTop = list.scrollHeight;
     }
     if (!reply) throw new Error('رد فاضي');
