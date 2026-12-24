@@ -94,15 +94,16 @@ function draw(t = 0) {
 draw();
 
 /* false = صوت المتصفح (أسرع)، true = وظيفة tts */
-const USE_TTS = false;
+const USE_TTS = true;
+let ttsError = '';
 
 let utter; /* نحتفظ فيه عشان المتصفح ما يضيعه */
 /* يرجع false إذا صوت المتصفح ما بدأ خلال ثانية ونص */
 async function browserSay(text) {
   const synth = window.speechSynthesis;
   if (!synth) return false;
-  synth.cancel();
-  await new Promise(ok => setTimeout(ok, 100));
+  if (synth.speaking || synth.pending) synth.cancel();
+  await new Promise(ok => setTimeout(ok, 300));
   if (!live) return true;
   return new Promise(done => {
     const u = utter = new SpeechSynthesisUtterance(text);
@@ -112,7 +113,7 @@ async function browserSay(text) {
     u.rate = 1.1;
     let limit, started = false;
     const end = ok => { clearTimeout(noStart); clearTimeout(limit); done(ok); };
-    const noStart = setTimeout(() => { end(false); synth.cancel(); }, 1500);
+    const noStart = setTimeout(() => { end(false); synth.cancel(); }, 4000);
     u.onstart = () => {
       started = true;
       clearTimeout(noStart);
@@ -133,7 +134,7 @@ async function serverSay(text) {
       headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: text.slice(0, 250) })
     });
-    if (!r.ok) return false;
+    if (!r.ok) { ttsError = r.status + ' ' + (await r.text()).slice(0, 150); return false; }
     ac.resume();
     const buf = await ac.decodeAudioData(await r.arrayBuffer());
     if (!live) return true;
@@ -146,7 +147,8 @@ async function serverSay(text) {
       src.start();
     });
     return true;
-  } catch {
+  } catch (e) {
+    ttsError = String(e);
     return false;
   }
 }
@@ -155,8 +157,10 @@ async function speak(text) {
   $('say').textContent = text;
   talking = true;
   rec?.abort();
+  ttsError = '';
   const [first, second] = USE_TTS ? [serverSay, browserSay] : [browserSay, serverSay];
   if (!await first(text) && live && !await second(text)) msg('الصوت ما اشتغل، اقرأ الرد فوق');
+  if (ttsError) msg('خطأ tts: ' + ttsError);
   talking = false;
 }
 
