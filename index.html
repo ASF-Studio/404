@@ -227,18 +227,40 @@ async function send() {
   clearPhoto();
   history.push({ role: 'user', content: text });
   history = history.slice(-9);
-  const out = add('bot', 'لحظة...');
-  const { data, error } = await db.functions.invoke('call404', { body: { messages: history, image: lastImage || null } });
+  const out = add('bot', 'يفكر...'), list = $('list');
+  let reply = '';
+  try {
+    const { data: { session } } = await db.auth.getSession();
+    const res = await fetch('https://ayfxtomfqrantxmpqgof.supabase.co/functions/v1/call404', {
+      method: 'POST',
+      headers: { apikey: 'sb_publishable_2d8TzhMCRIuc6daKrObBGA_7i0jUIxe', Authorization: 'Bearer ' + session?.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: history, image: lastImage || null })
+    });
+    if (!res.ok) throw new Error(res.status + ' ' + await res.text());
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (id !== chatId) return reader.cancel();
+      if (done) break;
+      reply += decoder.decode(value, { stream: true });
+      /* ينزل مع الكتابة إلا إذا طلعت فوق تقرأ */
+      const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+      out.textContent = reply;
+      if (atEnd) list.scrollTop = list.scrollHeight;
+    }
+    if (!reply) throw new Error('رد فاضي');
+  } catch (e) {
+    if (id !== chatId) return;
+    msg(e.message);
+  }
   if (id !== chatId) return;
-  if (data?.reply) {
-    history.push({ role: 'assistant', content: data.reply });
-    render(out, data.reply);
+  if (reply) {
+    history.push({ role: 'assistant', content: reply });
+    render(out, reply);
   } else {
     history.pop();
     out.textContent = 'ما قدرت أرد';
-    msg(error ? `${error.context?.status ?? ''} ${await error.context?.text?.() ?? error.message}` : 'رد فاضي');
   }
-  out.scrollIntoView({ block: 'end' });
   busy = false;
 }
 $('send').onclick = send;
