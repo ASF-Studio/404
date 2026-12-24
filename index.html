@@ -228,11 +228,16 @@ async function send() {
   history.push({ role: 'user', content: text });
   history = history.slice(-9);
   const out = add('bot', 'يفكر...'), list = $('list');
-  let reply = '';
+  let reply = '', timer;
+  const stop = new AbortController();
+  /* إذا ما وصل شي 40 ثانية نوقف الانتظار */
+  const wait = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), 40000); };
+  wait();
   try {
     const { data: { session } } = await db.auth.getSession();
     const res = await fetch('https://ayfxtomfqrantxmpqgof.supabase.co/functions/v1/call404', {
       method: 'POST',
+      signal: stop.signal,
       headers: { apikey: 'sb_publishable_2d8TzhMCRIuc6daKrObBGA_7i0jUIxe', Authorization: 'Bearer ' + session?.access_token, 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages: history, image: lastImage || null })
     });
@@ -242,6 +247,7 @@ async function send() {
       const { done, value } = await reader.read();
       if (id !== chatId) return reader.cancel();
       if (done) break;
+      wait();
       reply += decoder.decode(value, { stream: true });
       /* ينزل مع الكتابة إلا إذا طلعت فوق تقرأ */
       const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
@@ -251,8 +257,9 @@ async function send() {
     if (!reply) throw new Error('رد فاضي');
   } catch (e) {
     if (id !== chatId) return;
-    msg(e.message);
+    msg(e.name === 'AbortError' ? 'ما وصل رد، جرب مرة ثانية' : e.message);
   }
+  clearTimeout(timer);
   if (id !== chatId) return;
   if (reply) {
     history.push({ role: 'assistant', content: reply });
