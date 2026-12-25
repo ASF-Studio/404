@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>404 1.1</title>
+<title>404</title>
 <link id="fav" rel="icon">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -64,7 +64,7 @@ header b{color:#0b7a4b;font-size:22px;flex:1}
 #preview span{position:relative;flex-shrink:0}
 #preview img{width:72px;height:72px;object-fit:cover;border-radius:10px;display:block}
 #preview button{position:absolute;top:2px;inset-inline-end:2px;padding:2px;border-radius:50%}
-footer{display:flex;gap:6px;padding:10px;width:100%;max-width:760px;margin:auto}
+footer{display:flex;gap:6px;padding:10px 10px 4px;width:100%;max-width:760px;margin:auto}
 textarea{flex:1;min-width:0;resize:none}
 #mic.on{background:#ffd9de}
 #wave{display:block;width:calc(100% - 24px);max-width:736px;height:48px;margin:0 auto;flex-shrink:0}
@@ -97,6 +97,7 @@ aside #gear{border-top:1px solid #ffffff1f;border-radius:0;padding:12px 4px 2px;
 #avatar{width:36px;height:36px;border-radius:50%;background:#2ee59d;color:#06281b;display:grid;place-items:center;font-weight:700;flex-shrink:0}
 #who{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:start}
 @media(max-width:760px){aside{border-radius:20px 0 0 20px}aside.open{box-shadow:0 0 0 100vmax #0006}}
+.ver{display:block;text-align:center;font-size:11px;color:#8a9a93;padding-bottom:max(4px,env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -110,6 +111,7 @@ aside #gear{border-top:1px solid #ffffff1f;border-radius:0;padding:12px 4px 2px;
     <button class="go" id="submit">تسجيل الدخول</button>
     <p id="authMsg" role="alert"></p>
     <button type="button" id="switch">ليس لديك حساب؟ إنشاء حساب</button>
+    <small class="ver">من استديو ASF، الإصدار 1.1</small>
   </form>
 </div>
 
@@ -136,14 +138,14 @@ aside #gear{border-top:1px solid #ffffff1f;border-radius:0;padding:12px 4px 2px;
 
 <div id="app" hidden>
   <aside id="side">
-    <div class="brand"><span data-face></span><b>404 1.1</b></div>
+    <div class="brand"><span data-face></span><b>404</b></div>
     <button id="new" data-i="edit">محادثة جديدة</button>
     <small>المحادثات الأخيرة</small>
     <div id="chats"></div>
     <button id="gear" aria-label="الإعدادات"><span id="avatar"></span><span id="who"></span></button>
   </aside>
   <main>
-    <header><button class="sq" id="menu" data-i="menu" aria-label="القائمة"></button><span data-face></span><b>404 1.1</b></header>
+    <header><button class="sq" id="menu" data-i="menu" aria-label="القائمة"></button><span data-face></span><b>404</b></header>
     <div id="list" aria-live="polite"></div>
     <div id="preview" hidden></div>
     <canvas id="wave" hidden aria-hidden="true"></canvas>
@@ -154,6 +156,7 @@ aside #gear{border-top:1px solid #ffffff1f;border-radius:0;padding:12px 4px 2px;
       <button class="sq" id="mic" data-i="mic" aria-label="تكلم"></button>
       <button class="sq go" id="send" data-i="send" aria-label="إرسال"></button>
     </footer>
+    <small class="ver">من استديو ASF، الإصدار 1.1</small>
   </main>
 </div>
 <p id="msg" role="alert"></p>
