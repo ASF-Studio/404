@@ -4,53 +4,56 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>404</title>
-<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9IiNlYWZmZjQiLz4KICA8ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMzIwIiByeD0iMTQyIiByeT0iMTMwIiBmaWxsPSIjMmVlNTlkIi8+CiAgPHBhdGggZD0iTTE0NiAyMDhjMC05MCA0Ni0xNDYgMTEwLTE0NnMxMTAgNTYgMTEwIDE0NnoiIGZpbGw9IiMwYjdhNGIiLz4KICA8cmVjdCB4PSI4MCIgeT0iMTk0IiB3aWR0aD0iMzUyIiBoZWlnaHQ9IjQyIiByeD0iMjEiIGZpbGw9IiMwYjdhNGIiLz4KICA8cmVjdCB4PSIxNDgiIHk9IjE2MCIgd2lkdGg9IjIxNiIgaGVpZ2h0PSIyNiIgZmlsbD0iIzEwYjg3MyIvPgo8L3N2Zz4K">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9IiNlYWZmZjQiLz48ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMzIwIiByeD0iMTQyIiByeT0iMTMwIiBmaWxsPSIjMmVlNTlkIi8+PHBhdGggZD0iTTE0NiAyMDhjMC05MCA0Ni0xNDYgMTEwLTE0NnMxMTAgNTYgMTEwIDE0NnoiIGZpbGw9IiMwYjdhNGIiLz48cmVjdCB4PSI4MCIgeT0iMTk0IiB3aWR0aD0iMzUyIiBoZWlnaHQ9IjQyIiByeD0iMjEiIGZpbGw9IiMwYjdhNGIiLz48cmVjdCB4PSIxNDgiIHk9IjE2MCIgd2lkdGg9IjIxNiIgaGVpZ2h0PSIyNiIgZmlsbD0iIzEwYjg3MyIvPjwvc3ZnPg==">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b7a4b">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
-*{box-sizing:border-box;touch-action:pan-x pan-y}
+*{box-sizing:border-box;touch-action:pan-y}
+html,body{width:100%;overflow-x:hidden;overscroll-behavior-x:none}
 body{margin:0;background:#f7f9fc;color:#14213d;font:17px system-ui,sans-serif}
 [hidden]{display:none!important}
-input,textarea,button,label.btn{font:inherit;padding:11px 14px;border:1px solid #c5cede;border-radius:14px;background:#fff;color:inherit;cursor:pointer}
+img,video{max-width:100%}
+input,textarea,button,label.btn{font:inherit;max-width:100%;padding:11px 14px;border:1px solid #c5cede;border-radius:14px;background:#fff;color:inherit;cursor:pointer}
 .go{background:#10d98a}
 #login{max-width:380px;margin:60px auto;padding:14px;display:flex;flex-direction:column;gap:10px;text-align:center}
 #chat{max-width:720px;margin:auto;height:100vh;height:100dvh;display:flex;flex-direction:column}
-header,footer{display:flex;gap:8px;align-items:center;padding:10px}
-header b{flex:1;color:#0b7a4b;font-size:22px}
-header img{width:40px;height:40px;object-fit:contain}
-#list{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:12px}
-.m{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;max-width:90%}
+header,footer{gap:8px;align-items:center;padding:10px}
+footer{display:flex}
+header b{color:#0b7a4b;font-size:24px}
+#list{flex:1;overflow:hidden auto;padding:10px;display:flex;flex-direction:column;gap:12px}
+#list>*{flex-shrink:0}
+.m{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;max-width:90%;min-width:0}
 .me{align-self:flex-start;background:#e3f9ef;padding:10px 14px;border-radius:18px}
 .bot{align-self:stretch;max-width:100%}
-.m img,#preview img{display:block;max-width:220px;border-radius:12px}
+.m img,#preview img{display:block;max-width:min(320px,100%);border-radius:12px}
 #preview{padding:0 10px;display:flex;gap:8px;align-items:center}
+#preview img{max-width:120px}
 textarea{flex:1;min-width:0;resize:none;cursor:text}
-#list>*{flex-shrink:0}
 .code{width:100%;border:1px solid #c5cede;border-radius:12px;overflow:hidden;margin:8px 0;background:#fff}
-.code pre{margin:0;padding:12px;overflow:auto;height:360px;white-space:pre;tab-size:2;direction:ltr;text-align:left;font:14px/1.5 ui-monospace,monospace}
+.code pre{margin:0;padding:12px;overflow-y:auto;height:360px;white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;font:14px/1.5 ui-monospace,monospace}
+.code iframe{display:block;width:100%;height:420px;border:0}
 .bar{display:flex;gap:6px;padding:6px;flex-wrap:wrap}
 .bar button,.bar input{font-size:14px;padding:6px 10px}
-.bar .on{background:#10d98a}
-.code iframe{display:block;width:100%;height:360px;border:0;background:#fff}
+.bar .on,.bar .pv{background:#10d98a}
+.bar .pv:disabled{background:#d5d9e0;color:#6b7280;cursor:wait}
 #more{position:relative}
-#more summary{list-style:none;cursor:pointer;display:flex;padding:12px;border:1px solid #c5cede;border-radius:14px;background:#fff}
+#more summary{list-style:none;cursor:pointer;display:flex;justify-content:center;width:46px;height:46px;align-items:center;border:1px solid #c5cede;border-radius:14px;background:#fff;font-size:24px}
 #more summary::-webkit-details-marker{display:none}
-#more div{position:absolute;bottom:56px;right:0;display:flex;flex-direction:column;gap:6px;width:200px;z-index:2}
-footer button{display:flex;align-items:center;justify-content:center;width:46px;height:46px;padding:0;flex-shrink:0}
+#more div{position:absolute;bottom:56px;right:0;display:flex;flex-direction:column;gap:6px;width:210px;z-index:2}
+footer button{width:46px;height:46px;padding:0;flex-shrink:0}
 #mic.on{background:#ffd9de}
-.bar button{display:inline-flex;align-items:center;gap:4px}
-.pdfdoc{background:#fff;color:#14213d;padding:10px}
+.pdfdoc{background:#fff;padding:10px}
 .pdfdoc .bar{display:none}
-.pdfdoc .code pre{height:auto;white-space:pre-wrap}
-#msg{text-align:center;color:#c0283a;margin:4px}
+.pdfdoc .code pre{height:auto}
+#msg{position:fixed;bottom:76px;inset-inline:10px;text-align:center;color:#c0283a;margin:0;pointer-events:none}
 </style>
 </head>
 <body>
 <section id="login">
-  <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9IiNlYWZmZjQiLz4KICA8ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMzIwIiByeD0iMTQyIiByeT0iMTMwIiBmaWxsPSIjMmVlNTlkIi8+CiAgPHBhdGggZD0iTTE0NiAyMDhjMC05MCA0Ni0xNDYgMTEwLTE0NnMxMTAgNTYgMTEwIDE0NnoiIGZpbGw9IiMwYjdhNGIiLz4KICA8cmVjdCB4PSI4MCIgeT0iMTk0IiB3aWR0aD0iMzUyIiBoZWlnaHQ9IjQyIiByeD0iMjEiIGZpbGw9IiMwYjdhNGIiLz4KICA8cmVjdCB4PSIxNDgiIHk9IjE2MCIgd2lkdGg9IjIxNiIgaGVpZ2h0PSIyNiIgZmlsbD0iIzEwYjg3MyIvPgo8L3N2Zz4K" alt="" width="110" height="110" style="align-self:center;border-radius:24px">
+  <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9IiNlYWZmZjQiLz48ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMzIwIiByeD0iMTQyIiByeT0iMTMwIiBmaWxsPSIjMmVlNTlkIi8+PHBhdGggZD0iTTE0NiAyMDhjMC05MCA0Ni0xNDYgMTEwLTE0NnMxMTAgNTYgMTEwIDE0NnoiIGZpbGw9IiMwYjdhNGIiLz48cmVjdCB4PSI4MCIgeT0iMTk0IiB3aWR0aD0iMzUyIiBoZWlnaHQ9IjQyIiByeD0iMjEiIGZpbGw9IiMwYjdhNGIiLz48cmVjdCB4PSIxNDgiIHk9IjE2MCIgd2lkdGg9IjIxNiIgaGVpZ2h0PSIyNiIgZmlsbD0iIzEwYjg3MyIvPjwvc3ZnPg==" alt="" width="110" height="110" style="align-self:center">
   <h1>404</h1>
   <input id="email" type="email" dir="ltr" placeholder="الإيميل">
   <input id="pass" type="password" dir="ltr" placeholder="كلمة المرور (6 أحرف أو أكثر)">
@@ -58,42 +61,32 @@ footer button{display:flex;align-items:center;justify-content:center;width:46px;
   <button id="up">حساب جديد</button>
 </section>
 <section id="chat" hidden>
-  <header><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9IiNlYWZmZjQiLz4KICA8ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMzIwIiByeD0iMTQyIiByeT0iMTMwIiBmaWxsPSIjMmVlNTlkIi8+CiAgPHBhdGggZD0iTTE0NiAyMDhjMC05MCA0Ni0xNDYgMTEwLTE0NnMxMTAgNTYgMTEwIDE0NnoiIGZpbGw9IiMwYjdhNGIiLz4KICA8cmVjdCB4PSI4MCIgeT0iMTk0IiB3aWR0aD0iMzUyIiBoZWlnaHQ9IjQyIiByeD0iMjEiIGZpbGw9IiMwYjdhNGIiLz4KICA8cmVjdCB4PSIxNDgiIHk9IjE2MCIgd2lkdGg9IjIxNiIgaGVpZ2h0PSIyNiIgZmlsbD0iIzEwYjg3MyIvPgo8L3N2Zz4K" alt=""><b>404</b><button id="new">محادثة جديدة</button><button id="out">خروج</button></header>
+  <header><img alt=""><b>404</b><button id="new">محادثة جديدة</button><button id="out">خروج</button></header>
   <div id="list" aria-live="polite"></div>
   <div id="preview" hidden><img id="thumb" alt="الصورة المختارة"><button id="drop">شيل الصورة</button></div>
   <footer>
-    <details id="more"><summary aria-label="إرفاق"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div>
+    <details id="more"><summary aria-label="إضافة">+</summary><div>
       <label class="btn">الكاميرا<input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
       <label class="btn">الصور ولقطة الشاشة<input id="shot" type="file" accept="image/*" hidden></label>
     </div></details>
     <textarea id="text" rows="1" placeholder="اكتب رسالتك"></textarea>
-    <button id="mic" aria-label="تكلم"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-    <button class="go" id="send" aria-label="إرسال"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    <button id="mic" aria-label="تكلم">🎤</button>
+    <button class="go" id="send" aria-label="إرسال">↑</button>
   </footer>
 </section>
 <p id="msg" role="alert"></p>
 <script>
 'use strict';
 const $ = i => document.getElementById(i);
-/* منع التكبير (الآيفون يتجاهل إعداد الصفحة) */
 for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault());
 document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
-const db = window.supabase.createClient('https://ayfxtomfqrantxmpqgof.supabase.co', 'sb_publishable_2d8TzhMCRIuc6daKrObBGA_7i0jUIxe');
+const URL_DB = 'https://ayfxtomfqrantxmpqgof.supabase.co', KEY = 'sb_publishable_2d8TzhMCRIuc6daKrObBGA_7i0jUIxe';
+const db = window.supabase.createClient(URL_DB, KEY);
 const msg = t => $('msg').textContent = t;
-const STOP_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>', SEND_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
-let current;
-function idle() {
-  busy = false;
-  $('send').innerHTML = SEND_ICON;
-  $('send').ariaLabel = 'إرسال';
-}
-let history = [], pending = '', lastImage = '', busy = false, chatId = 0;
+let history = [], pending = '', lastImage = '', busy = false, chatId = 0, current, rec;
 
-db.auth.onAuthStateChange((e, s) => {
-  $('login').hidden = !!s;
-  $('chat').hidden = !s;
-  if (!s) reset();
-});
+function idle() { busy = false; $('send').textContent = '↑'; $('send').ariaLabel = 'إرسال'; }
+db.auth.onAuthStateChange((e, s) => { $('login').hidden = !!s; $('chat').hidden = !s; if (!s) reset(); });
 async function auth(fn) {
   msg('...');
   const { data, error } = await db.auth[fn]({ email: $('email').value.trim(), password: $('pass').value });
@@ -104,19 +97,14 @@ $('up').onclick = () => auth('signUp');
 $('out').onclick = () => db.auth.signOut();
 
 function add(who, text, image) {
-  const d = document.createElement('div');
+  const d = document.createElement('div'), t = document.createElement('span');
   d.className = 'm ' + who;
   d.dir = 'auto';
-  if (image) {
-    const i = new Image();
-    i.src = 'data:image/jpeg;base64,' + image;
-    d.append(i);
-  }
-  const t = document.createElement('span');
+  if (image) { const i = new Image(); i.src = 'data:image/jpeg;base64,' + image; d.append(i); }
   t.textContent = text;
   d.append(t);
   $('list').append(d);
-  d.scrollIntoView();
+  d.scrollIntoView({ block: 'nearest' });
   return t;
 }
 function button(bar, label, run) {
@@ -133,59 +121,47 @@ function copy(b, text) {
     setTimeout(() => b.textContent = old, 1500);
   }).catch(() => msg('ما قدرت أنسخ'));
 }
-function codeBox(lang, code) {
+function codeBox(lang, code, done) {
   const box = document.createElement('div'), bar = document.createElement('div'), pre = document.createElement('pre');
-  box.className = 'code';
-  bar.className = 'bar';
-  pre.textContent = code;
+  box.className = 'code'; bar.className = 'bar'; pre.textContent = code;
   button(bar, 'نسخ الكود', b => copy(b, code));
   if (/^(html|svg)$/i.test(lang) || /^\s*<(!doctype|html|svg)/i.test(code)) {
     let frame;
-    button(bar, 'معاينة', b => {
-      if (frame) {
-        frame.remove();
-        frame = null;
-        pre.hidden = false;
-        b.textContent = 'معاينة';
-        return;
-      }
+    const pv = button(bar, done ? 'معاينة' : 'يجهز المعاينة...', b => {
+      if (frame) { frame.remove(); frame = null; pre.hidden = false; b.textContent = 'معاينة'; return; }
       frame = document.createElement('iframe');
-      frame.sandbox = 'allow-scripts allow-downloads';  /* معزول عن تطبيقك وحسابك */
-      frame.srcdoc = code;
-      pre.hidden = true;  /* المعاينة مكان الكود */
+      frame.sandbox = 'allow-scripts allow-downloads';
+      frame.srcdoc = code + '<style>html,body{overflow-x:hidden!important;max-width:100%}img,video{max-width:100%}</style>';
+      pre.hidden = true;
       box.append(frame);
       b.textContent = 'رجوع للكود';
     });
+    pv.className = 'pv';
+    pv.disabled = !done;
   }
   box.append(bar, pre);
   return box;
 }
-/* نشيل رموز التنسيق ونخلي الروابط تنضغط */
 function prose(text) {
   const box = document.createElement('div');
   const clean = text.replace(/\*\*|`/g, '').replace(/^#{1,6} /gm, '').replace(/^\* /gm, '• ').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '$1: $2');
   clean.split(/(https?:\/\/[^\s<>"'()]+[^\s<>"'().,،!؟?:])/).forEach((part, i) => {
     if (i % 2 === 0) return box.append(part);
     const a = document.createElement('a');
-    a.href = a.textContent = part;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
+    a.href = a.textContent = part; a.target = '_blank'; a.rel = 'noopener noreferrer';
     box.append(a);
   });
   return box;
 }
 function savePdf(out, b) {
   if (!window.html2pdf) return msg('أداة PDF ما تحملت، تأكد من النت');
-  const page = document.createElement('div');
-  page.className = 'pdfdoc';
-  page.dir = 'rtl';
-  const body = out.cloneNode(true);
+  const page = document.createElement('div'), body = out.cloneNode(true);
+  page.className = 'pdfdoc'; page.dir = 'rtl';
   body.querySelectorAll('.bar, iframe').forEach(x => x.remove());
   body.querySelectorAll('pre').forEach(x => x.hidden = false);
-  body.style.whiteSpace = 'pre-wrap';
   page.append(body);
   b.disabled = true;
-  html2pdf().set({ filename: '404.pdf', margin: 12, html2canvas: { scale: 2 }, jsPDF: { format: 'a4' }, pagebreak: { mode: ['css', 'legacy'] } })
+  html2pdf().set({ filename: '404.pdf', margin: 12, html2canvas: { scale: 2 }, jsPDF: { format: 'a4' } })
     .from(page).save().catch(() => msg('ما قدرت أسوي الملف')).finally(() => b.disabled = false);
 }
 function render(out, reply, done = true, wantsPdf = false) {
@@ -193,7 +169,7 @@ function render(out, reply, done = true, wantsPdf = false) {
   const parts = reply.split(/```([\w+-]*)[^\S\n]*\n([\s\S]*?)(?:```|$)/);
   for (let i = 0; i < parts.length; i += 3) {
     if (parts[i].trim()) out.append(prose(parts[i].trim()));
-    if (i + 2 < parts.length) out.append(codeBox(parts[i + 1], parts[i + 2]));
+    if (i + 2 < parts.length) out.append(codeBox(parts[i + 1], parts[i + 2], done));
   }
   if (!done) return;
   const bar = document.createElement('div');
@@ -201,65 +177,42 @@ function render(out, reply, done = true, wantsPdf = false) {
   if (wantsPdf) button(bar, 'تحميل ملف PDF', b => savePdf(out, b)).className = 'go';
   button(bar, 'نسخ', b => copy(b, reply));
   let form;
-  const like = button(bar, '', () => {
-    like.classList.add('on');
-    dislike.classList.remove('on');
-    form?.remove();
-    form = null;
-  });
-  const dislike = button(bar, '', () => {
-    dislike.classList.add('on');
-    like.classList.remove('on');
+  const like = button(bar, '✓', () => { like.classList.add('on'); dislike.classList.remove('on'); form?.remove(); form = null; });
+  const dislike = button(bar, '✕', () => {
+    dislike.classList.add('on'); like.classList.remove('on');
     if (form) return;
-    form = document.createElement('div');
-    form.className = 'bar';
+    form = document.createElement('div'); form.className = 'bar';
     const why = document.createElement('input');
     why.placeholder = 'وش اللي ما عجبك؟';
     form.append(why);
     button(form, 'عدّلها', () => {
       if (busy || !why.value.trim()) return;
       $('text').value = `ما عجبني في ردك اللي أوله "${reply.slice(0, 100)}": ${why.value.trim()}. عدّله.`;
-      form.remove();
-      form = null;
+      form.remove(); form = null;
       send();
     });
     bar.after(form);
   });
-  like.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
-  dislike.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  like.ariaLabel = 'عجبني';
-  dislike.ariaLabel = 'ما عجبني';
+  like.ariaLabel = 'عجبني'; dislike.ariaLabel = 'ما عجبني';
   out.append(bar);
 }
-function clearPhoto() {
-  pending = '';
-  $('photo').value = '';
-  $('shot').value = '';
-  $('preview').hidden = true;
-}
+function clearPhoto() { pending = ''; $('photo').value = ''; $('shot').value = ''; $('preview').hidden = true; }
 function reset() {
-  chatId++;
-  history = [];
-  lastImage = '';
+  chatId++; history = []; lastImage = '';
   current?.abort();
-  idle();
-  clearPhoto();
+  idle(); clearPhoto();
   $('list').textContent = '';
   msg('');
 }
 $('new').onclick = reset;
 $('drop').onclick = clearPhoto;
-
-/* نصغر الصورة قبل الإرسال */
 function usePhoto(file) {
   $('more').open = false;
   if (!file) return;
   const img = new Image();
   img.onload = () => {
-    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
-    const c = document.createElement('canvas');
-    c.width = img.width * k;
-    c.height = img.height * k;
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = img.width * k; c.height = img.height * k;
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     const url = c.toDataURL('image/jpeg', 0.7);
     pending = url.split(',')[1];
@@ -271,15 +224,23 @@ function usePhoto(file) {
   img.src = URL.createObjectURL(file);
 }
 for (const id of ['photo', 'shot']) $(id).onchange = () => usePhoto($(id).files[0]);
-/* لصق لقطة الشاشة مباشرة في الكمبيوتر */
 $('text').onpaste = e => usePhoto([...e.clipboardData.files].find(f => f.type.startsWith('image/')));
 
+async function callFn(name, body, signal) {
+  const { data: { session } } = await db.auth.getSession();
+  const res = await fetch(`${URL_DB}/functions/v1/${name}`, {
+    method: 'POST', signal,
+    headers: { apikey: KEY, Authorization: 'Bearer ' + session?.access_token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error(res.status + ' ' + await res.text());
+  return res;
+}
 async function send() {
   const text = $('text').value.trim().slice(0, 2000) || (pending ? 'وش تشوف في الصورة؟' : '');
   if (!text || busy) return;
   rec?.abort();
-  busy = true;
-  msg('');
+  busy = true; msg('');
   const id = chatId, image = pending;
   if (image) lastImage = image;
   add('me', text, image);
@@ -290,20 +251,12 @@ async function send() {
   const out = add('bot', 'يفكر...'), list = $('list');
   let reply = '', timer;
   const stop = current = new AbortController();
-  $('send').innerHTML = STOP_ICON;
+  $('send').textContent = '■';
   $('send').ariaLabel = 'إيقاف';
-  /* إذا ما وصل شي 90 ثانية نوقف الانتظار */
   const wait = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), 90000); };
   wait();
   try {
-    const { data: { session } } = await db.auth.getSession();
-    const res = await fetch('https://ayfxtomfqrantxmpqgof.supabase.co/functions/v1/call404', {
-      method: 'POST',
-      signal: stop.signal,
-      headers: { apikey: 'sb_publishable_2d8TzhMCRIuc6daKrObBGA_7i0jUIxe', Authorization: 'Bearer ' + session?.access_token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: history, image: lastImage || null })
-    });
-    if (!res.ok) throw new Error(res.status + ' ' + await res.text());
+    const res = await callFn('call404', { messages: history, image: lastImage || null }, stop.signal);
     const reader = res.body.getReader(), decoder = new TextDecoder();
     while (true) {
       const { done, value } = await reader.read();
@@ -311,7 +264,6 @@ async function send() {
       if (done) break;
       wait();
       reply += decoder.decode(value, { stream: true });
-      /* ينزل مع الكتابة إلا إذا طلعت فوق تقرأ */
       const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
       render(out, reply, false);
       if (atEnd) list.scrollTop = list.scrollHeight;
@@ -332,14 +284,8 @@ async function send() {
   }
   idle();
 }
-$('send').onclick = () => {
-  if (!busy) return send();
-  current.byUser = true;
-  current.abort();
-};
-/* المايك: يكتب كلامك في المربع، وأنت ترسله */
+$('send').onclick = () => { if (!busy) return send(); current.byUser = true; current.abort(); };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec;
 $('mic').onclick = () => {
   if (!SR) return msg('متصفحك ما يدعم المايك');
   if (rec) return rec.stop();
@@ -353,9 +299,195 @@ $('mic').onclick = () => {
   $('mic').classList.add('on');
   rec.start();
 };
-$('text').onkeydown = e => {
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+$('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
+</script>
+<script>
+/* إضافات 404: يتحمّل بعد سكربت التطبيق الأصلي */
+(() => {
+'use strict';
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const btn = (label, onclick, cls = '') => el('button', { type: 'button', textContent: label, onclick, className: cls });
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { msg('ما قدرت أحفظ، الذاكرة ممتلئة'); } };
+
+document.head.append(el('style', { textContent: `
+.ov{position:fixed;inset:0;z-index:9;background:#eafff4;overflow:auto;padding:24px;display:flex}
+.ov>div{margin:auto;width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.row .sel{background:#10d98a}
+header{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}header b{grid-column:span 2}header button{font-size:14px;padding:8px 4px}
+.face{width:56px;height:56px;flex-shrink:0}
+.ov .face{width:160px;height:160px;align-self:center}
+.face{border-radius:22%}
+.face.talk{animation:talk .4s ease-in-out infinite alternate}
+@keyframes talk{to{transform:translateY(-5px) scale(1.06)}}
+.ov video{width:100%;max-height:45vh}
+` }));
+
+const FACE = '<svg class="face" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#eafff4"/><ellipse cx="256" cy="320" rx="142" ry="130" fill="#2ee59d"/><path d="M146 208c0-90 46-146 110-146s110 56 110 146z" fill="#0b7a4b"/><rect x="80" y="194" width="352" height="42" rx="21" fill="#0b7a4b"/><rect x="148" y="160" width="216" height="26" fill="#10b873"/></svg>';
+const face = () => el('span', { innerHTML: FACE }).firstChild;
+const talk = on => document.querySelectorAll('.face').forEach(f => f.classList.toggle('talk', on));
+const overlay = (...kids) => { const box = el('div', {}, ...kids), o = el('div', { className: 'ov' }, box); document.body.append(o); return o; };
+
+/* الأسلوب */
+const KINDS = { robot: 'روبوت', human: 'إنسان' };
+const TONES = { 'حنون': 'دافي ولطيف ومشجع', 'صريح': 'مباشر بدون مجاملة', 'غاضب': 'معصّب بشكل تمثيلي خفيف بدون سب ولا إهانة', 'مرح': 'خفيف دم', 'هادئ': 'هادي ومتأني', 'رسمي': 'محترم ورسمي', 'محفّز': 'حماسي يدفع للإنجاز' };
+let uid = '', persona = null, chats = [], cur = null;
+
+function choose() {
+  let kind = persona?.kind || 'robot', tone = persona?.tone || 'حنون';
+  const group = (map, get, set) => {
+    const row = el('div', { className: 'row' });
+    const paint = () => [...row.children].forEach(b => b.classList.toggle('sel', b.dataset.k === get()));
+    for (const [k, label] of Object.entries(map)) { const b = btn(label, () => { set(k); paint(); }); b.dataset.k = k; row.append(b); }
+    paint();
+    return row;
+  };
+  const o = overlay(face(),
+    el('h2', { textContent: 'تبي 404 يكلمك كأنه؟' }), group(KINDS, () => kind, k => kind = k),
+    el('h2', { textContent: 'وأسلوبه؟' }), group(Object.fromEntries(Object.keys(TONES).map(t => [t, t])), () => tone, t => tone = t),
+    btn('ابدأ', () => { persona = { kind, tone }; store('404persona:' + uid, persona); o.remove(); }, 'go'));
+}
+
+/* نرسل الأسلوب مع آخر رسالة، بدون تعديل السيرفر */
+const realFetch = window.fetch.bind(window);
+window.fetch = (url, opt) => {
+  if (String(url).includes('/functions/v1/call404') && persona) {
+    const body = JSON.parse(opt.body), last = body.messages.at(-1);
+    let rules = `تكلم ${persona.kind === 'human' ? 'بعفوية مثل الإنسان، وإذا سُئلت بجد هل أنت إنسان قل إنك ذكاء اصطناعي' : 'كأنك روبوت'}، وأسلوبك ${TONES[persona.tone]}.`;
+    if (/موقع|متجر|صفحة|تصميم/.test(last.content)) rules += ' في التصميم: أعطِ كل نشاط هوية خاصة (ألوان وخط وتخطيط للصفحة وأقسام تناسب منتجاته) ولا تكرر قالب واحد. صمم للجوال أولاً مع سلة وحركات بسيطة، واذكر فكرة التصميم بسطر.';
+    body.messages = [...body.messages.slice(0, -1), { ...last, content: `[تعليمات: ${rules}]\n${last.content}` }];
+    opt = { ...opt, body: JSON.stringify(body) };
+  }
+  return realFetch(url, opt);
 };
+
+/* الصوت والأنميشن */
+let voice = false;
+const baseRender = render, baseIdle = idle, baseReset = reset;
+render = (out, reply, done = true, pdf = false) => {
+  baseRender(out, reply, done, pdf);
+  if (!done) return talk(true);
+  talk(false);
+  const q = history.at(-2)?.content;
+  if (q) {
+    if (!cur) { cur = { id: Date.now(), title: q.slice(0, 40), turns: [] }; chats.unshift(cur); }
+    cur.turns.push([q, reply]);
+    store('404chats:' + uid, chats);
+  }
+  if (voice && window.speechSynthesis) {
+    const u = new SpeechSynthesisUtterance(reply.replace(/```[\s\S]*?```|[*#`]|https?:\S+/g, ''));
+    u.lang = 'ar-SA';
+    u.onstart = () => talk(true);
+    u.onend = u.onerror = () => talk(false);
+    speechSynthesis.speak(u);
+  }
+};
+idle = () => { baseIdle(); if (!window.speechSynthesis?.speaking) talk(false); };
+reset = () => { cur = null; window.speechSynthesis?.cancel(); baseReset(); };
+$('new').onclick = () => reset();
+
+/* المحادثات المحفوظة (على هذا الجهاز) */
+function showChats() {
+  const rows = chats.map(c => {
+    const row = el('div', { className: 'row' },
+      btn(c.title, () => {
+        reset(); cur = c; o.remove();
+        for (const [q, a] of c.turns) {
+          add('me', q);
+          const v = voice; voice = false;
+          baseRender(add('bot', ''), a); voice = v;
+          history.push({ role: 'user', content: q }, { role: 'assistant', content: a });
+        }
+        history = history.slice(-8);
+      }),
+      btn('حذف', () => {
+        if (row.dataset.sure !== '1') { row.dataset.sure = '1'; row.lastChild.textContent = 'أكيد؟ اضغط مرة ثانية'; return; }
+        chats = chats.filter(x => x !== c); store('404chats:' + uid, chats); row.remove();
+        if (cur === c) reset();
+      }));
+    return row;
+  });
+  const o = overlay(el('h2', { textContent: 'محادثاتك' }), ...(rows.length ? rows : [el('p', { textContent: 'ما عندك محادثات محفوظة، ابدأ وحدة وبتنحفظ لحالها' })]), btn('إغلاق', () => o.remove()));
+}
+
+/* دمج فيديو وصور */
+function studio() {
+  const input = el('input', { type: 'file', multiple: true, accept: 'image/*,video/*' });
+  const canvas = el('canvas', { width: 720, height: 1280, hidden: true });
+  const status = el('p'), out = el('div');
+  let dead = false;
+  const go = btn('ادمج', async () => {
+    const files = [...input.files];
+    if (!files.length) return status.textContent = 'اختر صور أو فيديو أول';
+    if (!window.MediaRecorder || !canvas.captureStream) return status.textContent = 'متصفحك ما يدعم الدمج';
+    go.disabled = true; out.textContent = ''; status.textContent = 'جاري الدمج، خل الصفحة مفتوحة';
+    const ac = new AudioContext(), sound = ac.createMediaStreamDestination(), g = canvas.getContext('2d');
+    ac.resume();
+    const stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...sound.stream.getAudioTracks()]);
+    const type = ['video/mp4', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+    const rec = new MediaRecorder(stream, type ? { mimeType: type } : {}), data = [];
+    rec.ondataavailable = e => data.push(e.data);
+    const draw = (m, w, h) => {
+      const k = Math.min(720 / w, 1280 / h);
+      g.fillStyle = '#000'; g.fillRect(0, 0, 720, 1280);
+      g.drawImage(m, (720 - w * k) / 2, (1280 - h * k) / 2, w * k, h * k);
+    };
+    const play = (file) => new Promise((ok, fail) => {
+      const url = URL.createObjectURL(file), isVideo = file.type.startsWith('video/');
+      const m = el(isVideo ? 'video' : 'img');
+      const finish = () => { clearInterval(t); m.pause?.(); URL.revokeObjectURL(url); ok(); };
+      let t;
+      m.onerror = () => fail(new Error(file.name));
+      m[isVideo ? 'onloadeddata' : 'onload'] = async () => {
+        if (isVideo) {
+          ac.createMediaElementSource(m).connect(sound);
+          m.onended = finish;
+          try { await m.play(); } catch { return fail(new Error(file.name)); }
+        }
+        const start = Date.now();
+        t = setInterval(() => {
+          draw(m, m.videoWidth || m.naturalWidth, m.videoHeight || m.naturalHeight);
+          if (dead || (!isVideo && Date.now() - start > 3000)) finish();
+        }, 33);
+      };
+      m.playsInline = true;
+      m.src = url;
+    });
+    try {
+      rec.start();
+      for (const f of files) if (!dead) await play(f);
+      await new Promise(ok => { rec.onstop = ok; rec.stop(); });
+      const blob = new Blob(data, { type: rec.mimeType }), url = URL.createObjectURL(blob);
+      out.append(el('video', { src: url, controls: true }), el('a', { href: url, download: '404.' + (blob.type.includes('mp4') ? 'mp4' : 'webm'), textContent: 'تحميل الفيديو' }));
+      status.textContent = 'جاهز';
+    } catch (e) { status.textContent = 'ما قدرت أفتح الملف: ' + e.message; if (rec.state !== 'inactive') rec.stop(); }
+    ac.close(); go.disabled = false;
+  }, 'go');
+  const o = overlay(el('h2', { textContent: 'ادمج صورك مع الفيديو' }), el('p', { textContent: 'ترتيب الدمج حسب ترتيب الملفات المختارة، وكل صورة 3 ثواني' }), input, go, status, canvas, out, btn('إغلاق', () => { dead = true; o.remove(); }));
+}
+
+/* الواجهة */
+document.querySelector('header img').replaceWith(face());
+$('out').before(btn('محادثاتي', showChats), btn('فيديو', studio), btn('الأسلوب', choose),
+  btn('الصوت: لا', e => { voice = !voice; e.target.textContent = 'الصوت: ' + (voice ? 'نعم' : 'لا'); if (!voice) { window.speechSynthesis?.cancel(); talk(false); } }));
+
+function signedIn(session) {
+  const id = session?.user.id || '';
+  if (id === uid) return;
+  uid = id; cur = null;
+  document.querySelectorAll('.ov:not(.hello)').forEach(x => x.remove());
+  if (!uid) return;
+  chats = load('404chats:' + uid, []);
+  persona = load('404persona:' + uid, null);
+  if (!persona) choose();
+}
+db.auth.onAuthStateChange((e, s) => signedIn(s));
+
+const hello = overlay(face(), el('h1', { textContent: 'هلا والله، أنا 404' }), el('p', { textContent: 'رفيقك اللي يسولف معك ويساعدك' }), btn('ادخل', () => hello.remove(), 'go'));
+hello.classList.add('hello');
+hello.style.zIndex = 10;
+})();
 </script>
 </body>
 </html>
