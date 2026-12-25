@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>404</title>
+<title>404 1.1</title>
 <link id="fav" rel="icon">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -136,14 +136,14 @@ aside #gear{border-top:1px solid #ffffff1f;border-radius:0;padding:12px 4px 2px;
 
 <div id="app" hidden>
   <aside id="side">
-    <div class="brand"><span data-face></span><b>404</b></div>
+    <div class="brand"><span data-face></span><b>404 1.1</b></div>
     <button id="new" data-i="edit">محادثة جديدة</button>
     <small>المحادثات الأخيرة</small>
     <div id="chats"></div>
     <button id="gear" aria-label="الإعدادات"><span id="avatar"></span><span id="who"></span></button>
   </aside>
   <main>
-    <header><button class="sq" id="menu" data-i="menu" aria-label="القائمة"></button><span data-face></span><b>404</b></header>
+    <header><button class="sq" id="menu" data-i="menu" aria-label="القائمة"></button><span data-face></span><b>404 1.1</b></header>
     <div id="list" aria-live="polite"></div>
     <div id="preview" hidden></div>
     <canvas id="wave" hidden aria-hidden="true"></canvas>
@@ -182,8 +182,8 @@ const msg = t => $('msg').textContent = t;
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { msg('ما قدرت أحفظ، الذاكرة ممتلئة'); } };
 const KINDS = { robot: 'روبوت', human: 'إنسان' };
-const TONES = { 'حنون': 'دافي ولطيف ومشجع', 'صريح': 'مباشر بدون مجاملة', 'غاضب': 'معصّب بشكل تمثيلي خفيف بدون سب ولا إهانة', 'مرح': 'خفيف دم', 'هادئ': 'هادي ومتأني', 'رسمي': 'محترم ورسمي', 'محفّز': 'حماسي يدفع للإنجاز' };
-let history = [], pending = [], queue = Promise.resolve(), lastImage = '', busy = false, chatId = 0, current, rec, speaking;
+const TONES = { 'حنون': 'دافي ولطيف ومشجع', 'صريح': 'مباشر بدون مجاملة', 'غاضب': 'معصّب بشكل تمثيلي خفيف بدون سب ولا إهانة', 'مرح': 'خفيف دم', 'هادئ': 'هادي ومتأني', 'رسمي': 'محترم ومؤدب بدون مزح', 'محفّز': 'حماسي يدفع للإنجاز' };
+let history = [], pending = [], queue = Promise.resolve(), imageTurns = 0, lastImage = '', busy = false, chatId = 0, current, rec, speaking;
 let uid = '', persona, chats = [], cur = null, signup = false, nickname = '';
 
 /* الدخول */
@@ -503,9 +503,14 @@ function designRules(messages) {
 function withStyle(messages) {
   const last = messages.at(-1);
   let rules = `تكلم ${persona.kind === 'human' ? 'بعفوية مثل الإنسان، وإذا سُئلت بجد هل أنت إنسان قل إنك ذكاء اصطناعي' : 'كأنك روبوت'}، وأسلوبك ${TONES[persona.tone]}.`;
+  rules += ' تكلم دايم بلهجة سعودية شبابية عفوية (مثل: وش، أبغى، مرة، الحين، أبشر، تمام)، بدون فصحى ولا رسميات، وبدون تكلف أو حشر المصطلحات في كل جملة. لو المستخدم طلب لغة ثانية أو كتابة رسمية (خطاب، إيميل، نص موقع) فاكتبها حسب طلبه.';
+  rules += ' إذا سلّمت المستخدم شغل (تطبيق، موقع، تصميم، كود، ملف، خطة) فاختم بسؤالين أو ثلاثة قصيرة ومحددة على شغله نفسه عشان تطوره، ولما يجاوب طبّق إجاباته. لا تسأل في السوالف العادية، وسلّم الشغل أول ولا تأخره بالأسئلة.';
+  rules += ' اسمك 404 وهذي النسخة 404 1.1. ASF استديو متخصص في البرمجة بالمملكة العربية السعودية. اذكر هالمعلومات إذا سُئلت عنك أو عن ASF، ولا تألف عن ASF معلومات ما عندك.';
   if (nickname) rules += ` اسم المستخدم "${nickname}"، ناده باسمه بشكل طبيعي.`;
   rules += designRules(messages);
-  return [...messages.slice(0, -1), { ...last, content: `[تعليمات: ${rules}]\n${last.content}` }];
+  const keep = messages.findLastIndex(m => m.role === 'assistant' && m.content.includes('```'));
+  const older = messages.slice(0, -1).map((m, i) => m.role === 'assistant' && i !== keep ? { ...m, content: m.content.replace(/```[\s\S]*?(```|$)/g, '[كود سابق]') } : m);
+  return [...older, { ...last, content: `[تعليمات: ${rules}]\n${last.content}` }];
 }
 async function send() {
   if (busy) return;
@@ -521,7 +526,8 @@ async function send() {
   let merged;
   try { merged = await merge(images); } catch { busy = false; return msg('ما قدرت أجهز الصور، قلل العدد'); }
   if (id !== chatId) return;
-  if (merged) lastImage = merged;
+  if (merged) { lastImage = merged; imageTurns = 0; }
+  const needImage = imageTurns++ < 3 || /صور|لقطة|الشاشة/.test(text);
   add('me', text, images);
   $('text').value = '';
   clearPhoto();
@@ -539,7 +545,7 @@ async function send() {
     const res = await fetch(`${URL_DB}/functions/v1/call404`, {
       method: 'POST', signal: stop.signal,
       headers: { apikey: KEY, Authorization: 'Bearer ' + session?.access_token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: withStyle(history), image: lastImage || null })
+      body: JSON.stringify({ messages: withStyle(history), image: needImage && lastImage || null })
     });
     if (!res.ok) throw new Error(res.status + ' ' + await res.text());
     const reader = res.body.getReader(), decoder = new TextDecoder();
