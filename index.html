@@ -60,10 +60,14 @@ header b{color:#0b7a4b;font-size:22px;flex:1}
 .code iframe{display:block;width:100%;height:420px;border:0}
 .pdfdoc{padding:10px}.pdfdoc .bar{display:none}.pdfdoc pre{max-height:none!important}
 #preview{display:flex;gap:8px;align-items:center;padding:0 12px}
-#preview img{max-width:100px;border-radius:10px}
+#preview{overflow-x:auto;padding-top:8px}
+#preview span{position:relative;flex-shrink:0}
+#preview img{width:72px;height:72px;object-fit:cover;border-radius:10px;display:block}
+#preview button{position:absolute;top:2px;inset-inline-end:2px;padding:2px;border-radius:50%}
 footer{display:flex;gap:6px;padding:10px;width:100%;max-width:760px;margin:auto}
 textarea{flex:1;min-width:0;resize:none}
 #mic.on{background:#ffd9de}
+#wave{display:block;width:calc(100% - 24px);max-width:736px;height:48px;margin:0 auto;flex-shrink:0}
 #msg{position:fixed;bottom:76px;inset-inline:10px;text-align:center;color:#c0283a;margin:0;pointer-events:none}
 #menu{display:none}
 @media(max-width:760px){
@@ -141,10 +145,11 @@ aside #gear{border-top:1px solid #ffffff1f;border-radius:0;padding:12px 4px 2px;
   <main>
     <header><button class="sq" id="menu" data-i="menu" aria-label="القائمة"></button><span data-face></span><b>404</b></header>
     <div id="list" aria-live="polite"></div>
-    <div id="preview" hidden><img id="thumb" alt="الصورة المختارة"><button id="drop" data-i="x">إزالة الصورة</button></div>
+    <div id="preview" hidden></div>
+    <canvas id="wave" hidden aria-hidden="true"></canvas>
     <footer>
       <label class="item sq" data-i="camera" aria-label="الكاميرا"><input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
-      <label class="item sq" data-i="image" aria-label="الصور"><input id="shot" type="file" accept="image/*" hidden></label>
+      <label class="item sq" data-i="image" aria-label="الصور"><input id="shot" type="file" accept="image/*" multiple hidden></label>
       <textarea id="text" rows="1" placeholder="اكتب رسالتك"></textarea>
       <button class="sq" id="mic" data-i="mic" aria-label="تكلم"></button>
       <button class="sq go" id="send" data-i="send" aria-label="إرسال"></button>
@@ -178,7 +183,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { msg('ما قدرت أحفظ، الذاكرة ممتلئة'); } };
 const KINDS = { robot: 'روبوت', human: 'إنسان' };
 const TONES = { 'حنون': 'دافي ولطيف ومشجع', 'صريح': 'مباشر بدون مجاملة', 'غاضب': 'معصّب بشكل تمثيلي خفيف بدون سب ولا إهانة', 'مرح': 'خفيف دم', 'هادئ': 'هادي ومتأني', 'رسمي': 'محترم ورسمي', 'محفّز': 'حماسي يدفع للإنجاز' };
-let history = [], pending = '', lastImage = '', busy = false, chatId = 0, current, rec, speaking;
+let history = [], pending = [], queue = Promise.resolve(), lastImage = '', busy = false, chatId = 0, current, rec, speaking;
 let uid = '', persona, chats = [], cur = null, signup = false, nickname = '';
 
 /* الدخول */
@@ -286,11 +291,11 @@ function paintChats() {
 }
 
 /* الرسائل */
-function add(who, text, image) {
+function add(who, text, images = []) {
   const d = document.createElement('div'), t = document.createElement('div');
   d.className = 'm ' + who;
   d.dir = 'auto';
-  if (image) { const i = new Image(); i.src = 'data:image/jpeg;base64,' + image; d.append(i); }
+  for (const x of images) { const i = new Image(); i.src = 'data:image/jpeg;base64,' + x; d.append(i); }
   t.textContent = text;
   d.append(t);
   $('list').append(d);
@@ -307,14 +312,15 @@ function button(bar, icon, label, run) {
 }
 function copy(b, text) {
   navigator.clipboard.writeText(text).then(() => {
-    setBtn(b, 'like', 'تم النسخ');
-    setTimeout(() => setBtn(b, 'copy', 'نسخ'), 1500);
+    setBtn(b, 'like');
+    setTimeout(() => setBtn(b, 'copy'), 1500);
   }).catch(() => msg('ما قدرت أنسخ'));
 }
 function codeBox(lang, code, done) {
   const box = document.createElement('div'), bar = document.createElement('div'), pre = document.createElement('pre');
   box.className = 'code'; bar.className = 'bar'; pre.textContent = code;
-  button(bar, 'copy', 'نسخ', b => copy(b, code));
+  const dup = button(bar, 'copy', '', b => copy(b, code));
+  dup.ariaLabel = dup.title = 'نسخ الكود';
   if (done && (/^(html|svg)$/i.test(lang) || /^\s*<(!doctype|html|svg)/i.test(code))) {
     let frame;
     button(bar, 'play', 'معاينة', b => {
@@ -348,7 +354,7 @@ function hush() {
   const b = speaking;
   speaking = null;
   window.speechSynthesis?.cancel();
-  if (b) setBtn(b, 'speak', 'استماع');
+  if (b) setBtn(b, 'speak');
   talk(false);
 }
 function speak(b, text) {
@@ -358,7 +364,7 @@ function speak(b, text) {
   if (same) return;
   const parts = text.replace(/```[\s\S]*?```|[*#`]|https?:\S+/g, ' ').match(/[^.!?؟\n]{1,180}[.!?؟]?/g)?.filter(p => p.trim());
   if (!parts) return;
-  speaking = b; setBtn(b, 'stop', 'إيقاف'); talk(true);
+  speaking = b; setBtn(b, 'stop'); talk(true);
   parts.forEach((p, i) => {
     const u = new SpeechSynthesisUtterance(p);
     u.lang = 'ar-SA';
@@ -387,8 +393,10 @@ function render(out, reply, done = true, wantsPdf = false) {
   if (!done) return;
   const bar = document.createElement('div');
   bar.className = 'bar';
-  button(bar, 'speak', 'استماع', b => speak(b, reply));
-  button(bar, 'copy', 'نسخ', b => copy(b, reply));
+  const say = button(bar, 'speak', '', b => speak(b, reply));
+  say.ariaLabel = say.title = 'استماع';
+  const dup = button(bar, 'copy', '', b => copy(b, reply));
+  dup.ariaLabel = dup.title = 'نسخ';
   if (wantsPdf) button(bar, 'file', 'تحميل PDF', b => savePdf(out, b));
   let form;
   const like = button(bar, 'like', '', () => { like.classList.add('on'); dislike.classList.remove('on'); form?.remove(); form = null; });
@@ -413,7 +421,7 @@ function render(out, reply, done = true, wantsPdf = false) {
 
 /* الإرسال والصور */
 function idle() { busy = false; setBtn($('send'), 'send'); $('send').ariaLabel = 'إرسال'; }
-function clearPhoto() { pending = ''; $('photo').value = ''; $('shot').value = ''; $('preview').hidden = true; }
+function clearPhoto() { pending = []; $('photo').value = ''; $('shot').value = ''; paintPreview(); }
 function reset() {
   chatId++; history = []; lastImage = ''; cur = null;
   current?.abort(); rec?.abort();
@@ -422,25 +430,59 @@ function reset() {
   msg('');
 }
 $('new').onclick = () => { reset(); paintChats(); $('side').classList.remove('open'); };
-$('drop').onclick = clearPhoto;
-function usePhoto(file) {
-  if (!file) return;
-  const img = new Image();
-  img.onload = () => {
-    const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+function paintPreview() {
+  const box = $('preview');
+  box.textContent = '';
+  box.hidden = !pending.length;
+  pending.forEach((x, i) => {
+    const item = document.createElement('span'), img = new Image();
+    img.src = 'data:image/jpeg;base64,' + x; img.alt = 'صورة ' + (i + 1);
+    item.append(img);
+    button(item, 'x', '', () => { pending.splice(i, 1); paintPreview(); }).ariaLabel = 'إزالة الصورة';
+    box.append(item);
+  });
+}
+async function openImage(src) { const i = new Image(); i.src = src; await i.decode(); return i; }
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await openImage(url), k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
     c.width = img.width * k; c.height = img.height * k;
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    const url = c.toDataURL('image/jpeg', 0.7);
-    pending = url.split(',')[1];
-    $('thumb').src = url;
-    $('preview').hidden = false;
-    URL.revokeObjectURL(img.src);
-  };
-  img.onerror = () => msg('ما قدرت أفتح الصورة');
-  img.src = URL.createObjectURL(file);
+    return c.toDataURL('image/jpeg', 0.7).split(',')[1];
+  } finally { URL.revokeObjectURL(url); }
 }
-for (const id of ['photo', 'shot']) $(id).onchange = () => usePhoto($(id).files[0]);
-$('text').onpaste = e => usePhoto([...e.clipboardData.files].find(f => f.type.startsWith('image/')));
+function usePhotos(list) {
+  const files = [...list], id = chatId;
+  queue = queue.then(async () => {
+    for (const f of files) {
+      try {
+        const x = await shrink(f);
+        if (id !== chatId) return;
+        pending.push(x); paintPreview();
+      } catch { msg('ما قدرت أفتح إحدى الصور'); }
+    }
+  });
+}
+for (const id of ['photo', 'shot']) $(id).onchange = () => { usePhotos($(id).files); $(id).value = ''; };
+$('text').onpaste = e => usePhotos([...e.clipboardData.files].filter(f => f.type.startsWith('image/')));
+/* السيرفر يستقبل صورة وحدة، فندمج الصور في شبكة مرقمة */
+async function merge(images) {
+  if (images.length < 2) return images[0] || '';
+  const cols = Math.ceil(Math.sqrt(images.length)), cell = Math.floor(Math.min(800, 2400 / cols)), c = document.createElement('canvas');
+  c.width = cols * cell; c.height = Math.ceil(images.length / cols) * cell;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.font = 'bold 28px system-ui';
+  for (const [n, x] of images.entries()) {
+    const img = await openImage('data:image/jpeg;base64,' + x), k = Math.min((cell - 8) / img.width, (cell - 8) / img.height);
+    const left = (n % cols) * cell, top = Math.floor(n / cols) * cell;
+    g.drawImage(img, left + (cell - img.width * k) / 2, top + (cell - img.height * k) / 2, img.width * k, img.height * k);
+    g.fillStyle = '#000'; g.fillRect(left, top, 52, 36);
+    g.fillStyle = '#fff'; g.fillText(n + 1, left + 8, top + 28);
+  }
+  return c.toDataURL('image/jpeg', 0.75).split(',')[1];
+}
 
 /* تعليمات تصميم المواقع: كل موقع جديد ياخذ اتجاه بصري مختلف */
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -466,13 +508,21 @@ function withStyle(messages) {
   return [...messages.slice(0, -1), { ...last, content: `[تعليمات: ${rules}]\n${last.content}` }];
 }
 async function send() {
-  const text = $('text').value.trim().slice(0, 2000) || (pending ? 'وش تشوف في الصورة؟' : '');
-  if (!text || busy) return;
+  if (busy) return;
+  busy = true;
+  const id = chatId;
+  await queue;
+  if (id !== chatId) return;
+  const images = [...pending];
+  const text = $('text').value.trim().slice(0, 2000) || (images.length ? 'وش تشوف في الصور؟' : '');
+  if (!text) { busy = false; return; }
   rec?.abort(); hush();
-  busy = true; msg('');
-  const id = chatId, image = pending;
-  if (image) lastImage = image;
-  add('me', text, image);
+  msg('');
+  let merged;
+  try { merged = await merge(images); } catch { busy = false; return msg('ما قدرت أجهز الصور، قلل العدد'); }
+  if (id !== chatId) return;
+  if (merged) lastImage = merged;
+  add('me', text, images);
   $('text').value = '';
   clearPhoto();
   history.push({ role: 'user', content: text });
@@ -523,8 +573,50 @@ async function send() {
   }
   idle();
 }
-$('send').onclick = () => { if (!busy) return send(); current.byUser = true; current.abort(); };
+$('send').onclick = () => { if (!busy) return send(); if (current) { current.byUser = true; current.abort(); } };
 $('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
+/* خط الصوت */
+function startWave() {
+  const c = $('wave');
+  c.hidden = false;
+  c.width = c.clientWidth * 2; c.height = 96;
+  const g = c.getContext('2d');
+  let on = true, stream, ac, analyser, data, level = 0, boost = 0, t = 0;
+  /* أندرويد ما يعطي المايك لمكانين مع بعض، فنحرك الخط مع وصول الكلام */
+  if (!/android/i.test(navigator.userAgent) && navigator.mediaDevices?.getUserMedia) {
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(st => {
+      if (!on) return st.getTracks().forEach(x => x.stop());
+      stream = st; ac = new AudioContext(); ac.resume();
+      analyser = ac.createAnalyser(); analyser.fftSize = 512;
+      data = new Uint8Array(analyser.fftSize);
+      ac.createMediaStreamSource(st).connect(analyser);
+    }).catch(() => {});
+  }
+  (function draw() {
+    if (!on) return;
+    let v = boost;
+    if (analyser) {
+      analyser.getByteTimeDomainData(data);
+      v = Math.min(1, Math.sqrt(data.reduce((a, x) => a + (x - 128) ** 2, 0) / data.length) / 30);
+    }
+    boost *= .95;
+    level += (v - level) * .25;
+    t += .15;
+    g.clearRect(0, 0, c.width, c.height);
+    g.strokeStyle = '#0b7a4b'; g.lineWidth = 4; g.lineCap = 'round';
+    g.beginPath();
+    for (let x = 0; x <= c.width; x += 4) {
+      const y = 48 + Math.sin(x * .035 + t) * Math.sin(x * .011 - t * .6) * (3 + level * 40) * Math.sin(Math.PI * x / c.width);
+      x ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    g.stroke();
+    requestAnimationFrame(draw);
+  })();
+  return {
+    bump: () => boost = 1,
+    stop: () => { on = false; c.hidden = true; stream?.getTracks().forEach(x => x.stop()); ac?.close(); }
+  };
+}
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 $('mic').onclick = () => {
   if (!SR) return msg('متصفحك ما يدعم المايك');
@@ -534,9 +626,10 @@ $('mic').onclick = () => {
   rec = new SR();
   rec.lang = 'ar-SA';
   rec.interimResults = true;
-  rec.onresult = e => $('text').value = (before + ' ' + Array.from(e.results, x => x[0].transcript).join(' ')).trim();
+  const wave = startWave();
+  rec.onresult = e => wave.bump() && ($('text').value = (before + ' ' + Array.from(e.results, x => x[0].transcript).join(' ')).trim());
   rec.onerror = () => msg('ما سمعتك، تأكد من إذن المايك');
-  rec.onend = () => { rec = null; $('mic').classList.remove('on'); };
+  rec.onend = () => { wave.stop(); rec = null; $('mic').classList.remove('on'); };
   $('mic').classList.add('on');
   rec.start();
 };
