@@ -4,100 +4,260 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>404</title>
-<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9IiNlYWZmZjQiLz48ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMzIwIiByeD0iMTQyIiByeT0iMTMwIiBmaWxsPSIjMmVlNTlkIi8+PHBhdGggZD0iTTE0NiAyMDhjMC05MCA0Ni0xNDYgMTEwLTE0NnMxMTAgNTYgMTEwIDE0NnoiIGZpbGw9IiMwYjdhNGIiLz48cmVjdCB4PSI4MCIgeT0iMTk0IiB3aWR0aD0iMzUyIiBoZWlnaHQ9IjQyIiByeD0iMjEiIGZpbGw9IiMwYjdhNGIiLz48cmVjdCB4PSIxNDgiIHk9IjE2MCIgd2lkdGg9IjIxNiIgaGVpZ2h0PSIyNiIgZmlsbD0iIzEwYjg3MyIvPjwvc3ZnPg==">
+<link id="fav" rel="icon">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b7a4b">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
-*{box-sizing:border-box;touch-action:pan-y}
-html,body{width:100%;overflow-x:hidden;overscroll-behavior-x:none}
-body{margin:0;background:#f7f9fc;color:#14213d;font:17px system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:#fff;color:#14213d;font:16px system-ui,sans-serif}
 [hidden]{display:none!important}
-img,video{max-width:100%}
-input,textarea,button,label.btn{font:inherit;max-width:100%;padding:11px 14px;border:1px solid #c5cede;border-radius:14px;background:#fff;color:inherit;cursor:pointer}
-.go{background:#10d98a}
-#login{max-width:380px;margin:60px auto;padding:14px;display:flex;flex-direction:column;gap:10px;text-align:center}
-#chat{max-width:720px;margin:auto;height:100vh;height:100dvh;display:flex;flex-direction:column}
-header,footer{gap:8px;align-items:center;padding:10px}
-footer{display:flex}
-header b{color:#0b7a4b;font-size:24px}
-#list{flex:1;overflow:hidden auto;padding:10px;display:flex;flex-direction:column;gap:12px}
+img{max-width:100%}
+button,input,textarea,.item{font:inherit;color:inherit;border:1px solid #d5ddd9;border-radius:12px;background:#fff;padding:10px 12px}
+button,.item{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:focus-visible,input:focus-visible{outline:2px solid #0b7a4b;outline-offset:2px}
+svg.i{width:20px;height:20px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.go{background:#0b7a4b;border-color:#0b7a4b;color:#fff}
+.sq{width:44px;height:44px;padding:0;flex-shrink:0}
+.face{width:36px;height:36px;border-radius:22%;flex-shrink:0}
+.face.talk{animation:talk .4s ease-in-out infinite alternate}
+@keyframes talk{to{transform:translateY(-4px) scale(1.06)}}
+.modal{position:fixed;inset:0;z-index:20;background:#0b1f17aa;display:flex;padding:16px;overflow:auto}
+.win{margin:auto;width:100%;max-width:390px;background:#fff;border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px #0004}
+.win h2{margin:0;font-size:20px;text-align:center}
+.win h3{margin:6px 0 0;font-size:15px}
+.win .face{width:72px;height:72px;align-self:center}
+.win label{display:flex;flex-direction:column;gap:5px;font-size:14px}
+.win input{width:100%}
+.win p{margin:0;text-align:center;font-size:14px;color:#c0283a;min-height:1.3em}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row>*{flex:1}
+.row .sel{background:#e3f4ec;border-color:#0b7a4b;color:#0b7a4b}
+#app{display:flex;height:100vh;height:100dvh}
+aside{width:270px;background:#f4f7f6;border-inline-end:1px solid #e2e8e5;display:flex;flex-direction:column;gap:8px;padding:12px;flex-shrink:0}
+aside button,aside .item{justify-content:flex-start;border:0;background:transparent}
+aside button:hover{background:#e6eeea}
+#chats{flex:1;overflow:auto}
+.chat{display:flex}
+.chat button:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;display:block;text-align:start;text-overflow:ellipsis}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid #eef1f0}
+header b{color:#0b7a4b;font-size:22px;flex:1}
+#list{flex:1;overflow:hidden auto;padding:14px;width:100%;max-width:760px;margin:auto;display:flex;flex-direction:column;gap:16px}
 #list>*{flex-shrink:0}
-.m{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;max-width:90%;min-width:0}
-.me{align-self:flex-start;background:#e3f9ef;padding:10px 14px;border-radius:18px}
-.bot{align-self:stretch;max-width:100%}
-.m img,#preview img{display:block;max-width:min(320px,100%);border-radius:12px}
-#preview{padding:0 10px;display:flex;gap:8px;align-items:center}
-#preview img{max-width:120px}
-textarea{flex:1;min-width:0;resize:none;cursor:text}
-.code{width:100%;border:1px solid #c5cede;border-radius:12px;overflow:hidden;margin:8px 0;background:#fff}
-.code pre{margin:0;padding:12px;overflow-y:auto;height:360px;white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;font:14px/1.5 ui-monospace,monospace}
-.code iframe{display:block;width:100%;height:420px;border:0}
-.bar{display:flex;gap:6px;padding:6px;flex-wrap:wrap}
+.m{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;min-width:0}
+.me{align-self:flex-start;background:#e3f4ec;padding:9px 14px;border-radius:18px;max-width:88%}
+.m img{display:block;max-width:min(320px,100%);border-radius:12px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;padding:6px 0;white-space:normal}
 .bar button,.bar input{font-size:14px;padding:6px 10px}
-.bar .on,.bar .pv{background:#10d98a}
-.bar .pv:disabled{background:#d5d9e0;color:#6b7280;cursor:wait}
-#more{position:relative}
-#more summary{list-style:none;cursor:pointer;display:flex;justify-content:center;width:46px;height:46px;align-items:center;border:1px solid #c5cede;border-radius:14px;background:#fff;font-size:24px}
-#more summary::-webkit-details-marker{display:none}
-#more div{position:absolute;bottom:56px;right:0;display:flex;flex-direction:column;gap:6px;width:210px;z-index:2}
-footer button{width:46px;height:46px;padding:0;flex-shrink:0}
+.bar .on{background:#e3f4ec;border-color:#0b7a4b;color:#0b7a4b}
+.code{border:1px solid #d5ddd9;border-radius:12px;overflow:hidden;margin:8px 0}
+.code .bar{padding:6px}
+.code pre{margin:0;padding:12px;max-height:360px;overflow:auto;white-space:pre-wrap;direction:ltr;text-align:left;font:14px/1.5 ui-monospace,monospace}
+.code iframe{display:block;width:100%;height:420px;border:0}
+.pdfdoc{padding:10px}.pdfdoc .bar{display:none}.pdfdoc pre{max-height:none!important}
+#preview{display:flex;gap:8px;align-items:center;padding:0 12px}
+#preview img{max-width:100px;border-radius:10px}
+footer{display:flex;gap:6px;padding:10px;width:100%;max-width:760px;margin:auto}
+textarea{flex:1;min-width:0;resize:none}
 #mic.on{background:#ffd9de}
-.pdfdoc{background:#fff;padding:10px}
-.pdfdoc .bar{display:none}
-.pdfdoc .code pre{height:auto}
 #msg{position:fixed;bottom:76px;inset-inline:10px;text-align:center;color:#c0283a;margin:0;pointer-events:none}
+#menu{display:none}
+@media(max-width:760px){
+#menu{display:inline-flex}
+aside{position:fixed;inset-block:0;inset-inline-start:0;z-index:10;transform:translateX(100%);transition:transform .2s;box-shadow:0 0 30px #0003;visibility:hidden}
+aside.open{transform:none;visibility:visible}
+}
 </style>
 </head>
 <body>
-<section id="login">
-  <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9IiNlYWZmZjQiLz48ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMzIwIiByeD0iMTQyIiByeT0iMTMwIiBmaWxsPSIjMmVlNTlkIi8+PHBhdGggZD0iTTE0NiAyMDhjMC05MCA0Ni0xNDYgMTEwLTE0NnMxMTAgNTYgMTEwIDE0NnoiIGZpbGw9IiMwYjdhNGIiLz48cmVjdCB4PSI4MCIgeT0iMTk0IiB3aWR0aD0iMzUyIiBoZWlnaHQ9IjQyIiByeD0iMjEiIGZpbGw9IiMwYjdhNGIiLz48cmVjdCB4PSIxNDgiIHk9IjE2MCIgd2lkdGg9IjIxNiIgaGVpZ2h0PSIyNiIgZmlsbD0iIzEwYjg3MyIvPjwvc3ZnPg==" alt="" width="110" height="110" style="align-self:center">
-  <h1>404</h1>
-  <input id="email" type="email" dir="ltr" placeholder="الإيميل">
-  <input id="pass" type="password" dir="ltr" placeholder="كلمة المرور (6 أحرف أو أكثر)">
-  <button class="go" id="in">تسجيل الدخول</button>
-  <button id="up">حساب جديد</button>
-</section>
-<section id="chat" hidden>
-  <header><img alt=""><b>404</b><button id="new">محادثة جديدة</button><button id="out">خروج</button></header>
-  <div id="list" aria-live="polite"></div>
-  <div id="preview" hidden><img id="thumb" alt="الصورة المختارة"><button id="drop">شيل الصورة</button></div>
-  <footer>
-    <details id="more"><summary aria-label="إضافة">+</summary><div>
-      <label class="btn">الكاميرا<input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
-      <label class="btn">الصور ولقطة الشاشة<input id="shot" type="file" accept="image/*" hidden></label>
-    </div></details>
-    <textarea id="text" rows="1" placeholder="اكتب رسالتك"></textarea>
-    <button id="mic" aria-label="تكلم">🎤</button>
-    <button class="go" id="send" aria-label="إرسال">↑</button>
-  </footer>
-</section>
+<div id="login" class="modal" hidden>
+  <form class="win" id="form" role="dialog" aria-label="تسجيل الدخول">
+    <span data-face></span>
+    <h2 id="title">تسجيل الدخول</h2>
+    <label>البريد الإلكتروني<input id="email" type="email" dir="ltr" autocomplete="email" required></label>
+    <label>كلمة المرور<input id="pass" type="password" dir="ltr" minlength="6" autocomplete="current-password" required></label>
+    <button type="button" id="eye" data-i="eye">إظهار كلمة المرور</button>
+    <button class="go" id="submit">تسجيل الدخول</button>
+    <p id="authMsg" role="alert"></p>
+    <button type="button" id="switch">ليس لديك حساب؟ إنشاء حساب</button>
+  </form>
+</div>
+
+<div id="ask" class="modal" hidden>
+  <form class="win" id="askForm" role="dialog" aria-label="وش نناديك">
+    <span data-face></span>
+    <h2>وش نناديك؟</h2>
+    <input id="nick" maxlength="30" placeholder="اكتب اسمك" aria-label="اسمك" required>
+    <button class="go">متابعة</button>
+  </form>
+</div>
+
+<div id="settings" class="modal" hidden>
+  <div class="win" role="dialog" aria-label="الإعدادات">
+    <h2>الإعدادات</h2>
+    <h3>اسمك</h3><div class="row"><input id="rename" maxlength="30" aria-label="اسمك"></div>
+    <h3>يكلمك كأنه</h3><div class="row" id="kinds"></div>
+    <h3>أسلوبه</h3><div class="row" id="tones"></div>
+    <h3>الحساب</h3><p id="account" dir="ltr" style="color:inherit"></p>
+    <button id="out" data-i="exit">تسجيل الخروج</button>
+    <button class="go" id="close">تم</button>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <aside id="side">
+    <button id="new" data-i="edit">محادثة جديدة</button>
+    <small>المحادثات الأخيرة</small>
+    <div id="chats"></div>
+    <button id="gear" data-i="gear">الإعدادات</button>
+  </aside>
+  <main>
+    <header><button class="sq" id="menu" data-i="menu" aria-label="القائمة"></button><span data-face></span><b>404</b></header>
+    <div id="list" aria-live="polite"></div>
+    <div id="preview" hidden><img id="thumb" alt="الصورة المختارة"><button id="drop" data-i="x">إزالة الصورة</button></div>
+    <footer>
+      <label class="item sq" data-i="camera" aria-label="الكاميرا"><input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
+      <label class="item sq" data-i="image" aria-label="الصور"><input id="shot" type="file" accept="image/*" hidden></label>
+      <textarea id="text" rows="1" placeholder="اكتب رسالتك"></textarea>
+      <button class="sq" id="mic" data-i="mic" aria-label="تكلم"></button>
+      <button class="sq go" id="send" data-i="send" aria-label="إرسال"></button>
+    </footer>
+  </main>
+</div>
 <p id="msg" role="alert"></p>
 <script>
 'use strict';
 const $ = i => document.getElementById(i);
-for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault());
-document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+const PATHS = {
+  menu:'M4 6h16M4 12h16M4 18h16', edit:'M12 4H5v15h15v-7M10 14l9-9', gear:'M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6',
+  camera:'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3 3 0 100 6 3 3 0 000-6', image:'M4 5h16v14H4zM4 17l5-5 4 4 3-3 4 4',
+  mic:'M9 6a3 3 0 016 0v5a3 3 0 01-6 0zM5 11a7 7 0 0014 0M12 18v3', send:'M12 19V5M6 11l6-6 6 6', stop:'M7 7h10v10H7z',
+  speak:'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 010 6', copy:'M9 9h11v11H9zM5 15V4h11', like:'M5 12l5 5 9-10', x:'M6 6l12 12M18 6L6 18',
+  trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7M12 9a3 3 0 100 6 3 3 0 000-6',
+  exit:'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9', file:'M6 3h9l4 4v14H6zM12 10v7M9 14l3 3 3-3', play:'M8 5l11 7-11 7z'
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[n]}"/></svg>`;
+const setBtn = (b, icon, label = '') => { b.innerHTML = ic(icon); b.append(label); };
+const FACE = '<svg xmlns="http://www.w3.org/2000/svg" class="face" viewBox="0 0 512 512"><rect width="512" height="512" fill="#eafff4"/><ellipse cx="256" cy="320" rx="142" ry="130" fill="#2ee59d"/><path d="M146 208c0-90 46-146 110-146s110 56 110 146z" fill="#0b7a4b"/><rect x="80" y="194" width="352" height="42" rx="21" fill="#0b7a4b"/><rect x="148" y="160" width="216" height="26" fill="#10b873"/></svg>';
+document.querySelectorAll('[data-face]').forEach(x => x.outerHTML = FACE);
+document.querySelectorAll('[data-i]').forEach(x => x.insertAdjacentHTML('afterbegin', ic(x.dataset.i)));
+$('fav').href = 'data:image/svg+xml,' + encodeURIComponent(FACE);
+
 const URL_DB = 'https://ayfxtomfqrantxmpqgof.supabase.co', KEY = 'sb_publishable_2d8TzhMCRIuc6daKrObBGA_7i0jUIxe';
 const db = window.supabase.createClient(URL_DB, KEY);
 const msg = t => $('msg').textContent = t;
-let history = [], pending = '', lastImage = '', busy = false, chatId = 0, current, rec;
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { msg('ما قدرت أحفظ، الذاكرة ممتلئة'); } };
+const KINDS = { robot: 'روبوت', human: 'إنسان' };
+const TONES = { 'حنون': 'دافي ولطيف ومشجع', 'صريح': 'مباشر بدون مجاملة', 'غاضب': 'معصّب بشكل تمثيلي خفيف بدون سب ولا إهانة', 'مرح': 'خفيف دم', 'هادئ': 'هادي ومتأني', 'رسمي': 'محترم ورسمي', 'محفّز': 'حماسي يدفع للإنجاز' };
+let history = [], pending = '', lastImage = '', busy = false, chatId = 0, current, rec, speaking;
+let uid = '', persona, chats = [], cur = null, signup = false, nickname = '';
 
-function idle() { busy = false; $('send').textContent = '↑'; $('send').ariaLabel = 'إرسال'; }
-db.auth.onAuthStateChange((e, s) => { $('login').hidden = !!s; $('chat').hidden = !s; if (!s) reset(); });
-async function auth(fn) {
-  msg('...');
-  const { data, error } = await db.auth[fn]({ email: $('email').value.trim(), password: $('pass').value });
-  msg(error ? error.message : data.session ? '' : 'افتح إيميلك وأكد الحساب ثم سجل الدخول');
+/* الدخول */
+$('switch').onclick = () => {
+  signup = !signup;
+  const t = signup ? 'إنشاء حساب' : 'تسجيل الدخول';
+  $('title').textContent = t;
+  setBtn($('submit'), 'like', t);
+  $('switch').textContent = signup ? 'لديك حساب؟ تسجيل الدخول' : 'ليس لديك حساب؟ إنشاء حساب';
+  $('pass').autocomplete = signup ? 'new-password' : 'current-password';
+  $('authMsg').textContent = '';
+};
+$('eye').onclick = () => {
+  const show = $('pass').type === 'password';
+  $('pass').type = show ? 'text' : 'password';
+  setBtn($('eye'), 'eye', show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
+};
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const note = t => $('authMsg').textContent = t;
+  $('submit').disabled = true; note('جاري التحقق...');
+  try {
+    const { data, error } = await db.auth[signup ? 'signUp' : 'signInWithPassword']({ email: $('email').value.trim(), password: $('pass').value });
+    if (error) note(/invalid login/i.test(error.message) ? 'البريد أو كلمة المرور غير صحيحة' : /not confirmed/i.test(error.message) ? 'أكد بريدك أولاً' : error.message);
+    else note(data.session ? '' : 'أرسلنا رسالة تأكيد إلى بريدك، أكد الحساب ثم سجل الدخول');
+  } catch { note('تعذر الاتصال، تأكد من الإنترنت'); }
+  $('submit').disabled = false;
+};
+db.auth.onAuthStateChange((e, s) => {
+  $('login').hidden = !!s; $('app').hidden = !s;
+  const id = s?.user.id || '';
+  if (id === uid) return;
+  uid = id; reset();
+  $('settings').hidden = true; $('pass').value = '';
+  $('account').textContent = s?.user.email || '';
+  chats = uid ? load('404chats:' + uid, []) : [];
+  persona = (uid && load('404persona:' + uid, null)) || { kind: 'robot', tone: 'حنون' };
+  paintSettings(); paintChats();
+  nickname = cleanName(s?.user.user_metadata?.nickname);
+  $('rename').value = nickname; $('nick').value = '';
+  $('ask').hidden = !uid || !!nickname;
+});
+
+/* الاسم: ينحفظ في الحساب ويظهر على كل أجهزته */
+function cleanName(v) { return String(v || '').replace(/[\[\]\n\r]/g, ' ').trim().slice(0, 30); }
+async function saveName(v) {
+  const n = cleanName(v);
+  if (!n) return false;
+  nickname = n; $('rename').value = n;
+  try {
+    const { error } = await db.auth.updateUser({ data: { nickname: n } });
+    if (error) throw error;
+  } catch { msg('ما قدرت أحفظ الاسم، تأكد من النت'); }
+  return true;
 }
-$('in').onclick = () => auth('signInWithPassword');
-$('up').onclick = () => auth('signUp');
-$('out').onclick = () => db.auth.signOut();
+$('askForm').onsubmit = e => { e.preventDefault(); if (cleanName($('nick').value)) { $('ask').hidden = true; saveName($('nick').value); } };
+$('rename').onchange = async () => { if (!await saveName($('rename').value)) $('rename').value = nickname; };
 
+/* الإعدادات */
+function paintSettings() {
+  for (const [box, map, key] of [['kinds', KINDS, 'kind'], ['tones', Object.fromEntries(Object.keys(TONES).map(t => [t, t])), 'tone']]) {
+    $(box).textContent = '';
+    for (const [k, label] of Object.entries(map)) {
+      const b = button($(box), '', label, () => { persona[key] = k; store('404persona:' + uid, persona); paintSettings(); });
+      b.className = persona[key] === k ? 'sel' : '';
+    }
+  }
+}
+$('gear').onclick = () => { $('side').classList.remove('open'); $('settings').hidden = false; };
+$('close').onclick = () => $('settings').hidden = true;
+$('out').onclick = () => { if (confirm('تبي تسجل الخروج؟')) db.auth.signOut(); };
+$('menu').onclick = e => { e.stopPropagation(); $('side').classList.toggle('open'); };
+document.querySelector('main').addEventListener('click', () => $('side').classList.remove('open'));
+
+/* المحادثات المحفوظة (على هذا الجهاز) */
+function paintChats() {
+  $('chats').textContent = '';
+  for (const c of chats) {
+    const row = document.createElement('div');
+    row.className = 'chat';
+    button(row, '', c.title, () => {
+      reset(); cur = c;
+      for (const [q, a] of c.turns) {
+        add('me', q);
+        render(add('bot', ''), a);
+        history.push({ role: 'user', content: q }, { role: 'assistant', content: a });
+      }
+      history = history.slice(-8);
+      $('side').classList.remove('open');
+    });
+    button(row, 'trash', '', () => {
+      if (!confirm('تحذف هذي المحادثة؟')) return;
+      chats = chats.filter(x => x !== c); store('404chats:' + uid, chats);
+      if (cur === c) reset();
+      paintChats();
+    }).ariaLabel = 'حذف';
+    $('chats').append(row);
+  }
+}
+
+/* الرسائل */
 function add(who, text, image) {
-  const d = document.createElement('div'), t = document.createElement('span');
+  const d = document.createElement('div'), t = document.createElement('div');
   d.className = 'm ' + who;
   d.dir = 'auto';
   if (image) { const i = new Image(); i.src = 'data:image/jpeg;base64,' + image; d.append(i); }
@@ -107,37 +267,35 @@ function add(who, text, image) {
   d.scrollIntoView({ block: 'nearest' });
   return t;
 }
-function button(bar, label, run) {
+function button(bar, icon, label, run) {
   const b = document.createElement('button');
-  b.textContent = label;
+  b.type = 'button';
+  if (icon) setBtn(b, icon, label); else b.textContent = label;
   b.onclick = () => run(b);
   bar.append(b);
   return b;
 }
 function copy(b, text) {
   navigator.clipboard.writeText(text).then(() => {
-    const old = b.textContent;
-    b.textContent = 'تم النسخ';
-    setTimeout(() => b.textContent = old, 1500);
+    setBtn(b, 'like', 'تم النسخ');
+    setTimeout(() => setBtn(b, 'copy', 'نسخ'), 1500);
   }).catch(() => msg('ما قدرت أنسخ'));
 }
 function codeBox(lang, code, done) {
   const box = document.createElement('div'), bar = document.createElement('div'), pre = document.createElement('pre');
   box.className = 'code'; bar.className = 'bar'; pre.textContent = code;
-  button(bar, 'نسخ الكود', b => copy(b, code));
-  if (/^(html|svg)$/i.test(lang) || /^\s*<(!doctype|html|svg)/i.test(code)) {
+  button(bar, 'copy', 'نسخ', b => copy(b, code));
+  if (done && (/^(html|svg)$/i.test(lang) || /^\s*<(!doctype|html|svg)/i.test(code))) {
     let frame;
-    const pv = button(bar, done ? 'معاينة' : 'يجهز المعاينة...', b => {
-      if (frame) { frame.remove(); frame = null; pre.hidden = false; b.textContent = 'معاينة'; return; }
+    button(bar, 'play', 'معاينة', b => {
+      if (frame) { frame.remove(); frame = null; pre.hidden = false; return setBtn(b, 'play', 'معاينة'); }
       frame = document.createElement('iframe');
       frame.sandbox = 'allow-scripts allow-downloads';
-      frame.srcdoc = code + '<style>html,body{overflow-x:hidden!important;max-width:100%}img,video{max-width:100%}</style>';
+      frame.srcdoc = code;
       pre.hidden = true;
       box.append(frame);
-      b.textContent = 'رجوع للكود';
+      setBtn(b, 'x', 'رجوع للكود');
     });
-    pv.className = 'pv';
-    pv.disabled = !done;
   }
   box.append(bar, pre);
   return box;
@@ -152,6 +310,31 @@ function prose(text) {
     box.append(a);
   });
   return box;
+}
+
+/* القراءة بالصوت */
+function talk(on) { document.querySelectorAll('header .face').forEach(f => f.classList.toggle('talk', on)); }
+function hush() {
+  const b = speaking;
+  speaking = null;
+  window.speechSynthesis?.cancel();
+  if (b) setBtn(b, 'speak', 'استماع');
+  talk(false);
+}
+function speak(b, text) {
+  if (!window.speechSynthesis) return msg('متصفحك ما يدعم القراءة');
+  const same = speaking === b;
+  hush();
+  if (same) return;
+  const parts = text.replace(/```[\s\S]*?```|[*#`]|https?:\S+/g, ' ').match(/[^.!?؟\n]{1,180}[.!?؟]?/g)?.filter(p => p.trim());
+  if (!parts) return;
+  speaking = b; setBtn(b, 'stop', 'إيقاف'); talk(true);
+  parts.forEach((p, i) => {
+    const u = new SpeechSynthesisUtterance(p);
+    u.lang = 'ar-SA';
+    if (i === parts.length - 1) u.onend = () => { if (speaking === b) hush(); };
+    speechSynthesis.speak(u);
+  });
 }
 function savePdf(out, b) {
   if (!window.html2pdf) return msg('أداة PDF ما تحملت، تأكد من النت');
@@ -174,18 +357,19 @@ function render(out, reply, done = true, wantsPdf = false) {
   if (!done) return;
   const bar = document.createElement('div');
   bar.className = 'bar';
-  if (wantsPdf) button(bar, 'تحميل ملف PDF', b => savePdf(out, b)).className = 'go';
-  button(bar, 'نسخ', b => copy(b, reply));
+  button(bar, 'speak', 'استماع', b => speak(b, reply));
+  button(bar, 'copy', 'نسخ', b => copy(b, reply));
+  if (wantsPdf) button(bar, 'file', 'تحميل PDF', b => savePdf(out, b));
   let form;
-  const like = button(bar, '✓', () => { like.classList.add('on'); dislike.classList.remove('on'); form?.remove(); form = null; });
-  const dislike = button(bar, '✕', () => {
+  const like = button(bar, 'like', '', () => { like.classList.add('on'); dislike.classList.remove('on'); form?.remove(); form = null; });
+  const dislike = button(bar, 'x', '', () => {
     dislike.classList.add('on'); like.classList.remove('on');
     if (form) return;
     form = document.createElement('div'); form.className = 'bar';
     const why = document.createElement('input');
     why.placeholder = 'وش اللي ما عجبك؟';
     form.append(why);
-    button(form, 'عدّلها', () => {
+    button(form, 'edit', 'عدّلها', () => {
       if (busy || !why.value.trim()) return;
       $('text').value = `ما عجبني في ردك اللي أوله "${reply.slice(0, 100)}": ${why.value.trim()}. عدّله.`;
       form.remove(); form = null;
@@ -196,18 +380,20 @@ function render(out, reply, done = true, wantsPdf = false) {
   like.ariaLabel = 'عجبني'; dislike.ariaLabel = 'ما عجبني';
   out.append(bar);
 }
+
+/* الإرسال والصور */
+function idle() { busy = false; setBtn($('send'), 'send'); $('send').ariaLabel = 'إرسال'; }
 function clearPhoto() { pending = ''; $('photo').value = ''; $('shot').value = ''; $('preview').hidden = true; }
 function reset() {
-  chatId++; history = []; lastImage = '';
-  current?.abort();
-  idle(); clearPhoto();
-  $('list').textContent = '';
+  chatId++; history = []; lastImage = ''; cur = null;
+  current?.abort(); rec?.abort();
+  hush(); idle(); clearPhoto();
+  $('list').textContent = ''; $('text').value = '';
   msg('');
 }
-$('new').onclick = reset;
+$('new').onclick = () => { reset(); $('side').classList.remove('open'); };
 $('drop').onclick = clearPhoto;
 function usePhoto(file) {
-  $('more').open = false;
   if (!file) return;
   const img = new Image();
   img.onload = () => {
@@ -226,20 +412,18 @@ function usePhoto(file) {
 for (const id of ['photo', 'shot']) $(id).onchange = () => usePhoto($(id).files[0]);
 $('text').onpaste = e => usePhoto([...e.clipboardData.files].find(f => f.type.startsWith('image/')));
 
-async function callFn(name, body, signal) {
-  const { data: { session } } = await db.auth.getSession();
-  const res = await fetch(`${URL_DB}/functions/v1/${name}`, {
-    method: 'POST', signal,
-    headers: { apikey: KEY, Authorization: 'Bearer ' + session?.access_token, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
-  if (!res.ok) throw new Error(res.status + ' ' + await res.text());
-  return res;
+/* نرسل الأسلوب مع آخر رسالة، بدون تعديل السيرفر */
+function withStyle(messages) {
+  const last = messages.at(-1);
+  let rules = `تكلم ${persona.kind === 'human' ? 'بعفوية مثل الإنسان، وإذا سُئلت بجد هل أنت إنسان قل إنك ذكاء اصطناعي' : 'كأنك روبوت'}، وأسلوبك ${TONES[persona.tone]}.`;
+  if (nickname) rules += ` اسم المستخدم "${nickname}"، ناده باسمه بشكل طبيعي.`;
+  if (/موقع|متجر|صفحة|تصميم/.test(last.content)) rules += ' في التصميم: أعطِ كل نشاط هوية خاصة (ألوان وخط وتخطيط وأقسام تناسب منتجاته) ولا تكرر قالب واحد. صمم للجوال أولاً مع سلة وحركات بسيطة، واذكر فكرة التصميم بسطر.';
+  return [...messages.slice(0, -1), { ...last, content: `[تعليمات: ${rules}]\n${last.content}` }];
 }
 async function send() {
   const text = $('text').value.trim().slice(0, 2000) || (pending ? 'وش تشوف في الصورة؟' : '');
   if (!text || busy) return;
-  rec?.abort();
+  rec?.abort(); hush();
   busy = true; msg('');
   const id = chatId, image = pending;
   if (image) lastImage = image;
@@ -251,12 +435,18 @@ async function send() {
   const out = add('bot', 'يفكر...'), list = $('list');
   let reply = '', timer;
   const stop = current = new AbortController();
-  $('send').textContent = '■';
+  setBtn($('send'), 'stop');
   $('send').ariaLabel = 'إيقاف';
   const wait = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), 90000); };
   wait();
   try {
-    const res = await callFn('call404', { messages: history, image: lastImage || null }, stop.signal);
+    const { data: { session } } = await db.auth.getSession();
+    const res = await fetch(`${URL_DB}/functions/v1/call404`, {
+      method: 'POST', signal: stop.signal,
+      headers: { apikey: KEY, Authorization: 'Bearer ' + session?.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: withStyle(history), image: lastImage || null })
+    });
+    if (!res.ok) throw new Error(res.status + ' ' + await res.text());
     const reader = res.body.getReader(), decoder = new TextDecoder();
     while (true) {
       const { done, value } = await reader.read();
@@ -278,6 +468,10 @@ async function send() {
   if (reply) {
     history.push({ role: 'assistant', content: reply });
     render(out, reply, true, /pdf|بي ?دي ?[اإ]ف/i.test(text));
+    if (!cur) { cur = { id: Date.now(), title: text.slice(0, 40), turns: [] }; chats.unshift(cur); }
+    cur.turns.push([text, reply]);
+    store('404chats:' + uid, chats);
+    paintChats();
   } else {
     history.pop();
     out.textContent = stop.byUser ? 'وقفت الرد' : 'ما قدرت أرد';
@@ -285,10 +479,12 @@ async function send() {
   idle();
 }
 $('send').onclick = () => { if (!busy) return send(); current.byUser = true; current.abort(); };
+$('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 $('mic').onclick = () => {
   if (!SR) return msg('متصفحك ما يدعم المايك');
   if (rec) return rec.stop();
+  hush();
   const before = $('text').value;
   rec = new SR();
   rec.lang = 'ar-SA';
@@ -299,195 +495,6 @@ $('mic').onclick = () => {
   $('mic').classList.add('on');
   rec.start();
 };
-$('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
-</script>
-<script>
-/* إضافات 404: يتحمّل بعد سكربت التطبيق الأصلي */
-(() => {
-'use strict';
-const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-const btn = (label, onclick, cls = '') => el('button', { type: 'button', textContent: label, onclick, className: cls });
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { msg('ما قدرت أحفظ، الذاكرة ممتلئة'); } };
-
-document.head.append(el('style', { textContent: `
-.ov{position:fixed;inset:0;z-index:9;background:#eafff4;overflow:auto;padding:24px;display:flex}
-.ov>div{margin:auto;width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px;text-align:center}
-.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.row .sel{background:#10d98a}
-header{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}header b{grid-column:span 2}header button{font-size:14px;padding:8px 4px}
-.face{width:56px;height:56px;flex-shrink:0}
-.ov .face{width:160px;height:160px;align-self:center}
-.face{border-radius:22%}
-.face.talk{animation:talk .4s ease-in-out infinite alternate}
-@keyframes talk{to{transform:translateY(-5px) scale(1.06)}}
-.ov video{width:100%;max-height:45vh}
-` }));
-
-const FACE = '<svg class="face" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#eafff4"/><ellipse cx="256" cy="320" rx="142" ry="130" fill="#2ee59d"/><path d="M146 208c0-90 46-146 110-146s110 56 110 146z" fill="#0b7a4b"/><rect x="80" y="194" width="352" height="42" rx="21" fill="#0b7a4b"/><rect x="148" y="160" width="216" height="26" fill="#10b873"/></svg>';
-const face = () => el('span', { innerHTML: FACE }).firstChild;
-const talk = on => document.querySelectorAll('.face').forEach(f => f.classList.toggle('talk', on));
-const overlay = (...kids) => { const box = el('div', {}, ...kids), o = el('div', { className: 'ov' }, box); document.body.append(o); return o; };
-
-/* الأسلوب */
-const KINDS = { robot: 'روبوت', human: 'إنسان' };
-const TONES = { 'حنون': 'دافي ولطيف ومشجع', 'صريح': 'مباشر بدون مجاملة', 'غاضب': 'معصّب بشكل تمثيلي خفيف بدون سب ولا إهانة', 'مرح': 'خفيف دم', 'هادئ': 'هادي ومتأني', 'رسمي': 'محترم ورسمي', 'محفّز': 'حماسي يدفع للإنجاز' };
-let uid = '', persona = null, chats = [], cur = null;
-
-function choose() {
-  let kind = persona?.kind || 'robot', tone = persona?.tone || 'حنون';
-  const group = (map, get, set) => {
-    const row = el('div', { className: 'row' });
-    const paint = () => [...row.children].forEach(b => b.classList.toggle('sel', b.dataset.k === get()));
-    for (const [k, label] of Object.entries(map)) { const b = btn(label, () => { set(k); paint(); }); b.dataset.k = k; row.append(b); }
-    paint();
-    return row;
-  };
-  const o = overlay(face(),
-    el('h2', { textContent: 'تبي 404 يكلمك كأنه؟' }), group(KINDS, () => kind, k => kind = k),
-    el('h2', { textContent: 'وأسلوبه؟' }), group(Object.fromEntries(Object.keys(TONES).map(t => [t, t])), () => tone, t => tone = t),
-    btn('ابدأ', () => { persona = { kind, tone }; store('404persona:' + uid, persona); o.remove(); }, 'go'));
-}
-
-/* نرسل الأسلوب مع آخر رسالة، بدون تعديل السيرفر */
-const realFetch = window.fetch.bind(window);
-window.fetch = (url, opt) => {
-  if (String(url).includes('/functions/v1/call404') && persona) {
-    const body = JSON.parse(opt.body), last = body.messages.at(-1);
-    let rules = `تكلم ${persona.kind === 'human' ? 'بعفوية مثل الإنسان، وإذا سُئلت بجد هل أنت إنسان قل إنك ذكاء اصطناعي' : 'كأنك روبوت'}، وأسلوبك ${TONES[persona.tone]}.`;
-    if (/موقع|متجر|صفحة|تصميم/.test(last.content)) rules += ' في التصميم: أعطِ كل نشاط هوية خاصة (ألوان وخط وتخطيط للصفحة وأقسام تناسب منتجاته) ولا تكرر قالب واحد. صمم للجوال أولاً مع سلة وحركات بسيطة، واذكر فكرة التصميم بسطر.';
-    body.messages = [...body.messages.slice(0, -1), { ...last, content: `[تعليمات: ${rules}]\n${last.content}` }];
-    opt = { ...opt, body: JSON.stringify(body) };
-  }
-  return realFetch(url, opt);
-};
-
-/* الصوت والأنميشن */
-let voice = false;
-const baseRender = render, baseIdle = idle, baseReset = reset;
-render = (out, reply, done = true, pdf = false) => {
-  baseRender(out, reply, done, pdf);
-  if (!done) return talk(true);
-  talk(false);
-  const q = history.at(-2)?.content;
-  if (q) {
-    if (!cur) { cur = { id: Date.now(), title: q.slice(0, 40), turns: [] }; chats.unshift(cur); }
-    cur.turns.push([q, reply]);
-    store('404chats:' + uid, chats);
-  }
-  if (voice && window.speechSynthesis) {
-    const u = new SpeechSynthesisUtterance(reply.replace(/```[\s\S]*?```|[*#`]|https?:\S+/g, ''));
-    u.lang = 'ar-SA';
-    u.onstart = () => talk(true);
-    u.onend = u.onerror = () => talk(false);
-    speechSynthesis.speak(u);
-  }
-};
-idle = () => { baseIdle(); if (!window.speechSynthesis?.speaking) talk(false); };
-reset = () => { cur = null; window.speechSynthesis?.cancel(); baseReset(); };
-$('new').onclick = () => reset();
-
-/* المحادثات المحفوظة (على هذا الجهاز) */
-function showChats() {
-  const rows = chats.map(c => {
-    const row = el('div', { className: 'row' },
-      btn(c.title, () => {
-        reset(); cur = c; o.remove();
-        for (const [q, a] of c.turns) {
-          add('me', q);
-          const v = voice; voice = false;
-          baseRender(add('bot', ''), a); voice = v;
-          history.push({ role: 'user', content: q }, { role: 'assistant', content: a });
-        }
-        history = history.slice(-8);
-      }),
-      btn('حذف', () => {
-        if (row.dataset.sure !== '1') { row.dataset.sure = '1'; row.lastChild.textContent = 'أكيد؟ اضغط مرة ثانية'; return; }
-        chats = chats.filter(x => x !== c); store('404chats:' + uid, chats); row.remove();
-        if (cur === c) reset();
-      }));
-    return row;
-  });
-  const o = overlay(el('h2', { textContent: 'محادثاتك' }), ...(rows.length ? rows : [el('p', { textContent: 'ما عندك محادثات محفوظة، ابدأ وحدة وبتنحفظ لحالها' })]), btn('إغلاق', () => o.remove()));
-}
-
-/* دمج فيديو وصور */
-function studio() {
-  const input = el('input', { type: 'file', multiple: true, accept: 'image/*,video/*' });
-  const canvas = el('canvas', { width: 720, height: 1280, hidden: true });
-  const status = el('p'), out = el('div');
-  let dead = false;
-  const go = btn('ادمج', async () => {
-    const files = [...input.files];
-    if (!files.length) return status.textContent = 'اختر صور أو فيديو أول';
-    if (!window.MediaRecorder || !canvas.captureStream) return status.textContent = 'متصفحك ما يدعم الدمج';
-    go.disabled = true; out.textContent = ''; status.textContent = 'جاري الدمج، خل الصفحة مفتوحة';
-    const ac = new AudioContext(), sound = ac.createMediaStreamDestination(), g = canvas.getContext('2d');
-    ac.resume();
-    const stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...sound.stream.getAudioTracks()]);
-    const type = ['video/mp4', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
-    const rec = new MediaRecorder(stream, type ? { mimeType: type } : {}), data = [];
-    rec.ondataavailable = e => data.push(e.data);
-    const draw = (m, w, h) => {
-      const k = Math.min(720 / w, 1280 / h);
-      g.fillStyle = '#000'; g.fillRect(0, 0, 720, 1280);
-      g.drawImage(m, (720 - w * k) / 2, (1280 - h * k) / 2, w * k, h * k);
-    };
-    const play = (file) => new Promise((ok, fail) => {
-      const url = URL.createObjectURL(file), isVideo = file.type.startsWith('video/');
-      const m = el(isVideo ? 'video' : 'img');
-      const finish = () => { clearInterval(t); m.pause?.(); URL.revokeObjectURL(url); ok(); };
-      let t;
-      m.onerror = () => fail(new Error(file.name));
-      m[isVideo ? 'onloadeddata' : 'onload'] = async () => {
-        if (isVideo) {
-          ac.createMediaElementSource(m).connect(sound);
-          m.onended = finish;
-          try { await m.play(); } catch { return fail(new Error(file.name)); }
-        }
-        const start = Date.now();
-        t = setInterval(() => {
-          draw(m, m.videoWidth || m.naturalWidth, m.videoHeight || m.naturalHeight);
-          if (dead || (!isVideo && Date.now() - start > 3000)) finish();
-        }, 33);
-      };
-      m.playsInline = true;
-      m.src = url;
-    });
-    try {
-      rec.start();
-      for (const f of files) if (!dead) await play(f);
-      await new Promise(ok => { rec.onstop = ok; rec.stop(); });
-      const blob = new Blob(data, { type: rec.mimeType }), url = URL.createObjectURL(blob);
-      out.append(el('video', { src: url, controls: true }), el('a', { href: url, download: '404.' + (blob.type.includes('mp4') ? 'mp4' : 'webm'), textContent: 'تحميل الفيديو' }));
-      status.textContent = 'جاهز';
-    } catch (e) { status.textContent = 'ما قدرت أفتح الملف: ' + e.message; if (rec.state !== 'inactive') rec.stop(); }
-    ac.close(); go.disabled = false;
-  }, 'go');
-  const o = overlay(el('h2', { textContent: 'ادمج صورك مع الفيديو' }), el('p', { textContent: 'ترتيب الدمج حسب ترتيب الملفات المختارة، وكل صورة 3 ثواني' }), input, go, status, canvas, out, btn('إغلاق', () => { dead = true; o.remove(); }));
-}
-
-/* الواجهة */
-document.querySelector('header img').replaceWith(face());
-$('out').before(btn('محادثاتي', showChats), btn('فيديو', studio), btn('الأسلوب', choose),
-  btn('الصوت: لا', e => { voice = !voice; e.target.textContent = 'الصوت: ' + (voice ? 'نعم' : 'لا'); if (!voice) { window.speechSynthesis?.cancel(); talk(false); } }));
-
-function signedIn(session) {
-  const id = session?.user.id || '';
-  if (id === uid) return;
-  uid = id; cur = null;
-  document.querySelectorAll('.ov:not(.hello)').forEach(x => x.remove());
-  if (!uid) return;
-  chats = load('404chats:' + uid, []);
-  persona = load('404persona:' + uid, null);
-  if (!persona) choose();
-}
-db.auth.onAuthStateChange((e, s) => signedIn(s));
-
-const hello = overlay(face(), el('h1', { textContent: 'هلا والله، أنا 404' }), el('p', { textContent: 'رفيقك اللي يسولف معك ويساعدك' }), btn('ادخل', () => hello.remove(), 'go'));
-hello.classList.add('hello');
-hello.style.zIndex = 10;
-})();
 </script>
 </body>
 </html>
