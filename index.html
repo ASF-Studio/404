@@ -754,6 +754,20 @@ $('mic').onclick = () => {
     img.onerror = () => done(null);
     img.src = src;
   });
+  /* نبحث عن صورة كل منتج مرة وحدة بس، مهما انعاد رسم الرد */
+  const found = new Map();
+  function find(name, url) {
+    const key = name + '|' + url;
+    if (!found.has(key)) found.set(key, (async () => {
+      const d = await look(url);
+      for (const get of [() => d?.image, () => wiki(name), () => commons(name)]) {
+        const src = await get();
+        if (src && await loads(src)) return { src, ok: d?.ok !== false };
+      }
+      return { src: null, ok: d?.ok !== false };
+    })());
+    return found.get(key);
+  }
   function card(name, url, about = '') {
     const box = document.createElement('div'), pic = document.createElement('div'), info = document.createElement('div');
     const title = link(url, name), text = document.createElement('span');
@@ -761,15 +775,15 @@ $('mic').onclick = () => {
     title.style.fontWeight = 'bold'; text.textContent = about; pic.textContent = '...';
     info.append(title, text);
     box.append(pic, info);
-    (async () => {
-      const d = await look(url);
-      let img = d?.image ? await loads(d.image) : null;
-      if (!img) { const src = await wiki(name); if (src) img = await loads(src); }
-      if (!img) { const src = await commons(name); if (src) img = await loads(src); }
-      if (d && !d.ok) title.href = 'https://www.google.com/search?q=' + encodeURIComponent(name);
-      if (img) { img.alt = name; pic.replaceChildren(img); }
-      else pic.remove();
-    })();
+    find(name, url).then(({ src, ok }) => {
+      if (!ok) title.href = 'https://www.google.com/search?q=' + encodeURIComponent(name);
+      if (!src) return pic.remove();
+      const img = new Image();
+      img.alt = name; img.referrerPolicy = 'no-referrer'; img.decoding = 'async';
+      img.onerror = () => pic.remove();
+      img.src = src;
+      pic.replaceChildren(img);
+    });
     return box;
   }
 
