@@ -522,7 +522,7 @@ async function send() {
   await queue;
   if (id !== chatId) return;
   const images = [...pending];
-  const text = $('text').value.trim().slice(0, 2000) || (images.length ? 'وش تشوف في الصور؟' : '');
+  const text = $('text').value.trim() || (images.length ? 'وش تشوف في الصور؟' : '');
   if (!text) { busy = false; return; }
   rec?.abort(); hush();
   msg('');
@@ -642,6 +642,86 @@ $('mic').onclick = () => {
   $('mic').classList.add('on');
   rec.start();
 };
+</script>
+<script>
+/* addon404 */
+(() => {
+  const win = document.querySelector('#settings .win');
+  const el = (tag, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; if (tag === 'button') e.type = 'button'; return e; };
+  const panel = () => { const d = el('div'); d.style.cssText = 'display:flex;flex-direction:column;gap:10px'; return d; };
+  const menu = panel(), style = panel(), account = panel();
+  const toStyle = el('button', 'الأسلوب'), toAccount = el('button', 'معلومات الحساب'), back = el('button', 'رجوع');
+  const show = p => { menu.hidden = p !== menu; style.hidden = p !== style; account.hidden = p !== account; back.hidden = p === menu; };
+
+  const [nameTitle, kindsTitle, tonesTitle, accountTitle] = win.querySelectorAll('h3');
+  menu.append(toStyle, toAccount);
+  style.append(kindsTitle, $('kinds'), tonesTitle, $('tones'));
+  account.append(nameTitle, $('rename').parentElement, accountTitle, $('account'));
+
+  // الربط
+  const API = URL_DB + '/functions/v1/api404';
+  const info = el('p', 'تبي تطبيق دردشة خاص فيك يرد عليه 404؟ انسخ التعليمات وأعطها أي ذكاء اصطناعي وهو يسويه لك. عندك 100 رسالة باليوم تتجدد 12 بالليل بتوقيت السعودية، وللدردشة بس بدون أكواد. لا تعطي مفتاحك أحد.');
+  info.style.cssText = 'color:inherit;text-align:start';
+  const make = el('button', 'اعرض مفتاحي ورابطي'), renew = el('button', 'غيّر المفتاح'), copyIt = el('button', 'انسخ التعليمات', 'go');
+  const area = el('textarea'); area.readOnly = true; area.rows = 6; area.dir = 'auto'; area.style.flex = 'none';
+  const clear = () => { area.value = ''; area.hidden = copyIt.hidden = renew.hidden = true; make.hidden = false; copyIt.textContent = 'انسخ التعليمات'; };
+  async function getKey(isNew) {
+    const owner = uid;
+    make.disabled = renew.disabled = true;
+    try {
+      const { data: { session } } = await db.auth.getSession();
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: { apikey: KEY, Authorization: 'Bearer ' + session?.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'key', renew: isNew })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.key) throw new Error();
+      if (owner !== uid) return;
+      area.value = `سوِّ لي تطبيق دردشة (صفحة HTML واحدة بالعربي RTL) يستخدم واجهة 404.
+مفتاحي العام: ${data.key}
+رابطي: ${API}?key=${data.key}
+أرسل POST على الرابط، هيدر Content-Type: application/json
+الجسم: {"messages":[{"role":"user","content":"هلا"}]}
+الرد: {"reply":"..."} وعند الخطأ: {"error":"..."}
+أرسل آخر 4 رسائل (role إما user أو assistant).
+دردشة فقط، اعرض الرد كنص عادي. الحد 100 رسالة باليوم.`;
+      area.hidden = copyIt.hidden = renew.hidden = false; make.hidden = true;
+    } catch { alert('ما قدرت أجيب المفتاح، جرب مرة ثانية'); }
+    finally { make.disabled = renew.disabled = false; }
+  }
+  make.onclick = () => getKey(false);
+  renew.onclick = () => { if (confirm('المفتاح والرابط القديم بيتعطلون. نكمل؟')) getKey(true); };
+  copyIt.onclick = () => navigator.clipboard.writeText(area.value)
+    .then(() => copyIt.textContent = 'تم النسخ')
+    .catch(() => { area.select(); alert('انسخ النص يدوياً'); });
+  clear();
+  account.append(el('h3', 'ربط 404 بذكاء اصطناعي ثاني'), info, make, area, copyIt, renew, $('out'));
+
+  win.querySelector('h2').after(menu, style, account, back);
+  toStyle.onclick = () => show(style);
+  toAccount.onclick = () => show(account);
+  back.onclick = () => show(menu);
+  $('gear').addEventListener('click', () => show(menu));
+  db.auth.onAuthStateChange((e, s) => { if (!s) clear(); });
+  show(menu);
+
+  // الرسائل الطويلة
+  const fold = m => {
+    const t = m.lastElementChild;
+    if (!m.classList?.contains('me') || !t || t.textContent.length <= 400) return;
+    const full = t.textContent, short = full.slice(0, 400) + '…';
+    const b = el('button', 'عرض المزيد');
+    t.textContent = short;
+    b.onclick = () => {
+      const open = t.textContent === short;
+      t.textContent = open ? full : short;
+      b.textContent = open ? 'عرض أقل' : 'عرض المزيد';
+    };
+    m.append(b);
+  };
+  new MutationObserver(list => list.forEach(r => r.addedNodes.forEach(fold))).observe($('list'), { childList: true });
+})();
 </script>
 </body>
 </html>
