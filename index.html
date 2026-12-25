@@ -676,7 +676,7 @@ $('mic').onclick = () => {
         body: JSON.stringify({ action: 'key', renew: isNew })
       });
       const data = await res.json();
-      if (!res.ok || !data.key) throw new Error();
+      if (!res.ok || !data.key) throw new Error(res.status + ' ' + (data.error || data.message || ''));
       if (owner !== uid) return;
       area.value = `سوِّ لي تطبيق دردشة (صفحة HTML واحدة بالعربي RTL) يستخدم واجهة 404.
 مفتاحي العام: ${data.key}
@@ -687,7 +687,7 @@ $('mic').onclick = () => {
 أرسل آخر 4 رسائل (role إما user أو assistant).
 دردشة فقط، اعرض الرد كنص عادي. الحد 100 رسالة باليوم.`;
       area.hidden = copyIt.hidden = renew.hidden = false; make.hidden = true;
-    } catch { alert('ما قدرت أجيب المفتاح، جرب مرة ثانية'); }
+    } catch (e) { alert('ما قدرت أجيب المفتاح\nالسبب: ' + e.message); }
     finally { make.disabled = renew.disabled = false; }
   }
   make.onclick = () => getKey(false);
