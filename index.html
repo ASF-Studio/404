@@ -71,6 +71,28 @@ textarea{flex:1;min-width:0;resize:none}
 aside{position:fixed;inset-block:0;inset-inline-start:0;z-index:10;transform:translateX(100%);transition:transform .2s;box-shadow:0 0 30px #0003;visibility:hidden}
 aside.open{transform:none;visibility:visible}
 }
+/* القائمة الجانبية */
+aside{width:280px;background:linear-gradient(180deg,#0d3b2b,#08261c);color:#e9f7f0;border:0;padding:14px;gap:10px}
+aside button{color:inherit;transition:background .15s}
+aside button:hover{background:#ffffff14}
+aside button:focus-visible{outline-color:#2ee59d}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 4px 8px;font-size:22px}
+aside #new{background:#2ee59d;color:#06281b;font-weight:700;justify-content:center;padding:12px}
+aside #new:hover{background:#55eeb2}
+aside small{color:#8fbfaa;font-size:13px;padding:8px 6px 0}
+#chats{display:flex;flex-direction:column;gap:3px;min-height:0}
+#chats:empty::after{content:'محادثاتك بتظهر هنا';color:#8fbfaa;font-size:14px;padding:6px}
+.chat{flex-shrink:0;border-radius:12px;align-items:center}
+.chat:hover,.chat.sel{background:#ffffff14}
+.chat.sel{box-shadow:inset -3px 0 #2ee59d}
+.chat button:first-child{font-size:15px;line-height:1.5}
+.chat button:first-child:hover{background:none}
+.chat button+button{opacity:.55;padding:8px}
+.chat button+button:hover{opacity:1;color:#ff9aa5}
+aside #gear{border-top:1px solid #ffffff1f;border-radius:0;padding:12px 4px 2px;gap:10px}
+#avatar{width:36px;height:36px;border-radius:50%;background:#2ee59d;color:#06281b;display:grid;place-items:center;font-weight:700;flex-shrink:0}
+#who{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:start}
+@media(max-width:760px){aside{border-radius:20px 0 0 20px}aside.open{box-shadow:0 0 0 100vmax #0006}}
 </style>
 </head>
 <body>
@@ -110,10 +132,11 @@ aside.open{transform:none;visibility:visible}
 
 <div id="app" hidden>
   <aside id="side">
+    <div class="brand"><span data-face></span><b>404</b></div>
     <button id="new" data-i="edit">محادثة جديدة</button>
     <small>المحادثات الأخيرة</small>
     <div id="chats"></div>
-    <button id="gear" data-i="gear">الإعدادات</button>
+    <button id="gear" aria-label="الإعدادات"><span id="avatar"></span><span id="who"></span></button>
   </aside>
   <main>
     <header><button class="sq" id="menu" data-i="menu" aria-label="القائمة"></button><span data-face></span><b>404</b></header>
@@ -144,6 +167,7 @@ const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="
 const setBtn = (b, icon, label = '') => { b.innerHTML = ic(icon); b.append(label); };
 const FACE = '<svg xmlns="http://www.w3.org/2000/svg" class="face" viewBox="0 0 512 512"><rect width="512" height="512" fill="#eafff4"/><ellipse cx="256" cy="320" rx="142" ry="130" fill="#2ee59d"/><path d="M146 208c0-90 46-146 110-146s110 56 110 146z" fill="#0b7a4b"/><rect x="80" y="194" width="352" height="42" rx="21" fill="#0b7a4b"/><rect x="148" y="160" width="216" height="26" fill="#10b873"/></svg>';
 document.querySelectorAll('[data-face]').forEach(x => x.outerHTML = FACE);
+$('gear').insertAdjacentHTML('beforeend', ic('gear'));
 document.querySelectorAll('[data-i]').forEach(x => x.insertAdjacentHTML('afterbegin', ic(x.dataset.i)));
 $('fav').href = 'data:image/svg+xml,' + encodeURIComponent(FACE);
 
@@ -194,7 +218,7 @@ db.auth.onAuthStateChange((e, s) => {
   persona = (uid && load('404persona:' + uid, null)) || { kind: 'robot', tone: 'حنون' };
   paintSettings(); paintChats();
   nickname = cleanName(s?.user.user_metadata?.nickname);
-  $('rename').value = nickname; $('nick').value = '';
+  $('rename').value = nickname; paintWho(); $('nick').value = '';
   $('ask').hidden = !uid || !!nickname;
 });
 
@@ -203,7 +227,7 @@ function cleanName(v) { return String(v || '').replace(/[\[\]\n\r]/g, ' ').trim(
 async function saveName(v) {
   const n = cleanName(v);
   if (!n) return false;
-  nickname = n; $('rename').value = n;
+  nickname = n; $('rename').value = n; paintWho();
   try {
     const { error } = await db.auth.updateUser({ data: { nickname: n } });
     if (error) throw error;
@@ -230,11 +254,16 @@ $('menu').onclick = e => { e.stopPropagation(); $('side').classList.toggle('open
 document.querySelector('main').addEventListener('click', () => $('side').classList.remove('open'));
 
 /* المحادثات المحفوظة (على هذا الجهاز) */
+function paintWho() {
+  $('who').textContent = nickname || 'حسابي';
+  $('avatar').textContent = [...(nickname || '4')][0];
+}
 function paintChats() {
+  paintWho();
   $('chats').textContent = '';
   for (const c of chats) {
     const row = document.createElement('div');
-    row.className = 'chat';
+    row.className = 'chat' + (cur === c ? ' sel' : '');
     button(row, '', c.title, () => {
       reset(); cur = c;
       for (const [q, a] of c.turns) {
@@ -243,6 +272,7 @@ function paintChats() {
         history.push({ role: 'user', content: q }, { role: 'assistant', content: a });
       }
       history = history.slice(-8);
+      paintChats();
       $('side').classList.remove('open');
     });
     button(row, 'trash', '', () => {
@@ -391,7 +421,7 @@ function reset() {
   $('list').textContent = ''; $('text').value = '';
   msg('');
 }
-$('new').onclick = () => { reset(); $('side').classList.remove('open'); };
+$('new').onclick = () => { reset(); paintChats(); $('side').classList.remove('open'); };
 $('drop').onclick = clearPhoto;
 function usePhoto(file) {
   if (!file) return;
@@ -412,12 +442,27 @@ function usePhoto(file) {
 for (const id of ['photo', 'shot']) $(id).onchange = () => usePhoto($(id).files[0]);
 $('text').onpaste = e => usePhoto([...e.clipboardData.files].find(f => f.type.startsWith('image/')));
 
+/* تعليمات تصميم المواقع: كل موقع جديد ياخذ اتجاه بصري مختلف */
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const LOOKS = ['مجلة فاخرة بعناوين ضخمة ومساحات واسعة', 'داكن سينمائي بإضاءات ملونة', 'بسيط وهادئ بخطوط رفيعة', 'جريء بكتل ألوان صريحة وحدود واضحة', 'ناعم وعضوي بأشكال منحنية', 'تراثي عصري بزخارف هندسية', 'تقني دقيق بشبكة منظمة'];
+const HEROES = ['واجهة منقسمة نصين', 'عنوان عملاق يملأ الشاشة', 'المنتج الأبرز في المنتصف مع تفاصيله حوله', 'شريط عروض متحرك', 'شبكة صور غير متساوية', 'بحث أو حجز مباشر من أول شاشة'];
+const FONTS = ['Tajawal', 'Cairo', 'Almarai', 'IBM Plex Sans Arabic', 'El Messiri', 'Reem Kufi', 'Readex Pro', 'Alexandria'];
+function designRules(messages) {
+  const text = messages.at(-1).content;
+  const made = messages.some(m => m.role === 'assistant' && /<(!doctype|html)/i.test(m.content));
+  const fresh = /(سو|صمم|ابني|انشئ|أنشئ|ابي|أبي|ابغى|أبغى).{0,20}(موقع|متجر|صفحة)|(موقع|متجر|تصميم) جديد/.test(text);
+  if (!fresh && !(made || /موقع|متجر|صفحة|تصميم/.test(text))) return '';
+  let r = ' إذا كان الطلب عن موقع أو تصميم: اشتغل كمصمم محترف، وأعطِ ملف HTML واحد كامل داخل ```html. نبرة أسلوبك للسوالف فقط وليست لنصوص الموقع.';
+  if (made && !fresh) return r + ' هذا تعديل: حافظ على التصميم الحالي وغيّر المطلوب فقط، وأرجع الملف كامل.';
+  return r + ` افهم النشاط أولاً، واختر له ألوان وأقسام ومحتوى تخصه هو (لا تستخدم قالب عام ولا نص تجريبي). الاتجاه لهذا الموقع: ${pick(LOOKS)}، وبداية الصفحة: ${pick(HEROES)}، وخط العناوين ${pick(FONTS)} من Google Fonts. إذا طلب المستخدم ألوان أو شكل معين فكلامه أولى. المطلوب: RTL، للجوال أولاً ثم الشاشات الكبيرة، تدرج واضح للعناوين، مسافات مريحة، تباين مقروء، أيقونات SVG موحدة بدل الإيموجي، رسومات SVG أو CSS بدل روابط صور وهمية، حركات خفيفة، وكل زر يشتغل فعلاً (قائمة، سلة أو حجز أو نموذج حسب النشاط). لا تخترع أرقام أو تقييمات عملاء على أنها حقيقية.`;
+}
+
 /* نرسل الأسلوب مع آخر رسالة، بدون تعديل السيرفر */
 function withStyle(messages) {
   const last = messages.at(-1);
   let rules = `تكلم ${persona.kind === 'human' ? 'بعفوية مثل الإنسان، وإذا سُئلت بجد هل أنت إنسان قل إنك ذكاء اصطناعي' : 'كأنك روبوت'}، وأسلوبك ${TONES[persona.tone]}.`;
   if (nickname) rules += ` اسم المستخدم "${nickname}"، ناده باسمه بشكل طبيعي.`;
-  if (/موقع|متجر|صفحة|تصميم/.test(last.content)) rules += ' في التصميم: أعطِ كل نشاط هوية خاصة (ألوان وخط وتخطيط وأقسام تناسب منتجاته) ولا تكرر قالب واحد. صمم للجوال أولاً مع سلة وحركات بسيطة، واذكر فكرة التصميم بسطر.';
+  rules += designRules(messages);
   return [...messages.slice(0, -1), { ...last, content: `[تعليمات: ${rules}]\n${last.content}` }];
 }
 async function send() {
