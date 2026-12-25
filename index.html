@@ -705,7 +705,7 @@ $('mic').onclick = () => {
 /* بطاقات الصور */
 (() => {
   const style = document.createElement('style');
-  style.textContent = '.card{display:flex;flex-direction:column;gap:6px;max-width:340px;border:1px solid #d5ddd9;border-radius:12px;padding:10px;margin:8px 0;white-space:normal}.card img{width:100%;height:200px;object-fit:contain;border-radius:8px}';
+  style.textContent = '.card{display:flex;gap:12px;align-items:flex-start;max-width:560px;border:1px solid #d5ddd9;border-radius:12px;padding:10px;margin:8px 0;white-space:normal}.pic{width:110px;height:110px;flex-shrink:0;display:grid;place-items:center;background:#f4f7f6;border-radius:8px;overflow:hidden;font-size:13px;text-align:center}.pic img{width:100%;height:100%;object-fit:contain}.info{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}.loose{display:block;max-width:min(320px,100%);border-radius:12px;margin:6px 0}';
   document.head.append(style);
 
   const cache = new Map();
@@ -727,32 +727,57 @@ $('mic').onclick = () => {
     a.href = href; a.textContent = text; a.target = '_blank'; a.rel = 'noopener noreferrer';
     return a;
   };
-  function card(name, url) {
-    const box = document.createElement('div'), title = document.createElement('b'), page = link(url, 'صفحة المنتج');
-    box.className = 'card'; title.textContent = name;
-    box.append(title, page);
-    look(url).then(d => {
-      if (d?.image) {
-        const img = new Image();
-        img.alt = name; img.referrerPolicy = 'no-referrer';
-        img.onerror = () => img.remove();
-        img.src = d.image;
-        box.prepend(img);
-      } else {
-        if (d && !d.ok) page.remove();
-        box.append(link('https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(name), 'صور في Google'));
-      }
-    });
+  /* صورة احتياطية من ويكيبيديا، بس إذا كان عنوان الصفحة يطابق الاسم */
+  async function wiki(name) {
+    try {
+      const res = await fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=pageimages&pithumbsize=400&gsrsearch=' + encodeURIComponent(name));
+      const page = Object.values((await res.json()).query?.pages || {})[0];
+      const flat = t => t.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g, '');
+      const a = flat(name), b = flat(page?.title || '');
+      return b.length > 3 && (a.includes(b) || b.includes(a)) ? page.thumbnail?.source : null;
+    } catch { return null; }
+  }
+  const loads = src => new Promise(done => {
+    const img = new Image();
+    img.referrerPolicy = 'no-referrer';
+    img.onload = () => done(img);
+    img.onerror = () => done(null);
+    img.src = src;
+  });
+  function card(name, url, about = '') {
+    const box = document.createElement('div'), pic = document.createElement('div'), info = document.createElement('div');
+    const title = document.createElement('b'), text = document.createElement('span'), page = link(url, 'صفحة المنتج');
+    box.className = 'card'; pic.className = 'pic'; info.className = 'info';
+    title.textContent = name; text.textContent = about; pic.textContent = '...';
+    info.append(title, text, page);
+    box.append(pic, info);
+    (async () => {
+      const d = await look(url);
+      let img = d?.image ? await loads(d.image) : null;
+      if (!img) { const src = await wiki(name); if (src) img = await loads(src); }
+      if (d && !d.ok) page.remove();
+      if (img) { img.alt = name; pic.replaceChildren(img); }
+      else pic.replaceChildren(link('https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(name), 'شوف الصور'));
+    })();
     return box;
   }
 
   const plain = prose;
+  const IMG = /(?:!?\[[^\]\n]*\]\()?(https:\/\/[^\s<>"'()\[\]|]+\.(?:jpe?g|png|webp|gif)(?:\?[^\s<>"'()\[\]|]*)?)\)?/i;
+  const words = (box, text) => text.split(IMG).forEach((part, i) => {
+    if (i % 2 === 0) { if (part?.trim()) box.append(plain(part.trim())); return; }
+    const img = new Image();
+    img.className = 'loose'; img.referrerPolicy = 'no-referrer'; img.alt = '';
+    img.onerror = () => img.remove();
+    img.src = part;
+    box.append(img);
+  });
   prose = text => {
-    const parts = text.split(/\[\[([^|\]\n]+)\|(https:\/\/[^\]\s]+)\]\]/);
+    const parts = text.split(/\[\[([^|\]\n]+)\|(https:\/\/[^|\]\s]+)(?:\|([^\]\n]*))?\]\]/);
     const box = document.createElement('div');
-    for (let i = 0; i < parts.length; i += 3) {
-      if (parts[i].trim()) box.append(plain(parts[i].trim()));
-      if (i + 2 < parts.length) box.append(card(parts[i + 1], parts[i + 2]));
+    for (let i = 0; i < parts.length; i += 4) {
+      words(box, parts[i]);
+      if (i + 3 < parts.length) box.append(card(parts[i + 1], parts[i + 2], parts[i + 3]));
     }
     return box;
   };
@@ -760,7 +785,7 @@ $('mic').onclick = () => {
   const styled = withStyle;
   withStyle = messages => {
     const out = styled(messages), last = out.at(-1);
-    out[out.length - 1] = { ...last, content: '[تعليمات العرض: إذا سأل عن منتج أو جهاز أو مكان أو طلب صور أو روابط، اكتب كل عنصر في سطر لحاله بهالشكل بالضبط: [[الاسم|https://رابط صفحته الرسمية]] وبعده سطر يشرحه. ثلاثة عناصر بالكثير. لا تخترع روابط، وإذا ما تعرف الرابط الدقيق حط رابط الموقع الرسمي للشركة. لا تستخدم هالشكل داخل الأكواد.]\n' + last.content };
+    out[out.length - 1] = { ...last, content: '[تعليمات العرض: كل ما ذكرت منتج أو جهاز أو مكان معين بالاسم، أو سأل عن صور أو ترشيحات، لازم تكتب كل عنصر في سطر لحاله بهالشكل بالضبط: [[الاسم الرسمي بالإنجليزي|https://رابط صفحته الرسمية|وصف قصير بسطر واحد]]. لا تكتب روابط صور أبداً، التطبيق يجيب الصور بنفسه. ثلاثة عناصر بالكثير. لا تخترع روابط، وإذا ما تعرف الرابط الدقيق حط موقع الشركة الرسمي. لا تستخدم هالشكل داخل الأكواد.]\n' + last.content };
     return out;
   };
 })();
