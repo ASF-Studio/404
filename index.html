@@ -737,6 +737,16 @@ $('mic').onclick = () => {
       return b.length > 3 && (a.includes(b) || b.includes(a)) ? page.thumbnail?.source : null;
     } catch { return null; }
   }
+  /* مصدر ثالث: صور ويكيميديا، بس إذا اسم الملف فيه اسم المنتج */
+  async function commons(name) {
+    try {
+      const res = await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=400&gsrsearch=' + encodeURIComponent(name));
+      const flat = t => t.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g, '');
+      const hit = Object.values((await res.json()).query?.pages || {})
+        .find(p => flat(p.title).includes(flat(name)) && /\.(jpe?g|png|webp)$/i.test(p.title));
+      return flat(name).length > 3 ? hit?.imageinfo?.[0]?.thumburl : null;
+    } catch { return null; }
+  }
   const loads = src => new Promise(done => {
     const img = new Image();
     img.referrerPolicy = 'no-referrer';
@@ -746,18 +756,19 @@ $('mic').onclick = () => {
   });
   function card(name, url, about = '') {
     const box = document.createElement('div'), pic = document.createElement('div'), info = document.createElement('div');
-    const title = document.createElement('b'), text = document.createElement('span'), page = link(url, 'صفحة المنتج');
+    const title = link(url, name), text = document.createElement('span');
     box.className = 'card'; pic.className = 'pic'; info.className = 'info';
-    title.textContent = name; text.textContent = about; pic.textContent = '...';
-    info.append(title, text, page);
+    title.style.fontWeight = 'bold'; text.textContent = about; pic.textContent = '...';
+    info.append(title, text);
     box.append(pic, info);
     (async () => {
       const d = await look(url);
       let img = d?.image ? await loads(d.image) : null;
       if (!img) { const src = await wiki(name); if (src) img = await loads(src); }
-      if (d && !d.ok) page.remove();
+      if (!img) { const src = await commons(name); if (src) img = await loads(src); }
+      if (d && !d.ok) title.href = 'https://www.google.com/search?q=' + encodeURIComponent(name);
       if (img) { img.alt = name; pic.replaceChildren(img); }
-      else pic.replaceChildren(link('https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(name), 'شوف الصور'));
+      else pic.remove();
     })();
     return box;
   }
