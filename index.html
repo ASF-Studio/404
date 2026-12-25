@@ -41,8 +41,8 @@ aside{width:270px;background:#f4f7f6;border-inline-end:1px solid #e2e8e5;display
 aside button,aside .item{justify-content:flex-start;border:0;background:transparent}
 aside button:hover{background:#e6eeea}
 #chats{flex:1;overflow:auto}
-.chat{display:flex}
-.chat button:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;display:block;text-align:start;text-overflow:ellipsis}
+.chat{display:flex;flex-wrap:wrap}.opts{flex-basis:100%;display:flex;gap:4px;padding:0 6px 6px}.opts button{font-size:13px;padding:6px 8px}
+.chat>button:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;display:block;text-align:start;text-overflow:ellipsis}
 main{flex:1;min-width:0;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid #eef1f0}
 header b{color:#0b7a4b;font-size:22px;flex:1}
@@ -57,7 +57,7 @@ header b{color:#0b7a4b;font-size:22px;flex:1}
 .code{border:1px solid #d5ddd9;border-radius:12px;overflow:hidden;margin:8px 0}
 .code .bar{padding:6px}
 .code pre{margin:0;padding:12px;max-height:360px;overflow:auto;white-space:pre-wrap;direction:ltr;text-align:left;font:14px/1.5 ui-monospace,monospace}
-.code iframe{display:block;width:100%;height:420px;border:0}
+.code iframe{display:block;width:100%;height:75vh;min-height:420px;border:0}
 .pdfdoc{padding:10px}.pdfdoc .bar{display:none}.pdfdoc pre{max-height:none!important}
 #preview{display:flex;gap:8px;align-items:center;padding:0 12px}
 #preview{overflow-x:auto;padding-top:8px}
@@ -89,10 +89,10 @@ aside small{color:#8fbfaa;font-size:13px;padding:8px 6px 0}
 .chat{flex-shrink:0;border-radius:12px;align-items:center}
 .chat:hover,.chat.sel{background:#ffffff14}
 .chat.sel{box-shadow:inset -3px 0 #2ee59d}
-.chat button:first-child{font-size:15px;line-height:1.5}
-.chat button:first-child:hover{background:none}
-.chat button+button{opacity:.55;padding:8px}
-.chat button+button:hover{opacity:1;color:#ff9aa5}
+.chat>button:first-child{font-size:15px;line-height:1.5}
+.chat>button:first-child:hover{background:none}
+.chat>button+button{opacity:.55;padding:8px}
+.chat>button+button:hover{opacity:1;color:#ff9aa5}
 aside #gear{border-top:1px solid #ffffff1f;border-radius:0;padding:12px 4px 2px;gap:10px}
 #avatar{width:36px;height:36px;border-radius:50%;background:#2ee59d;color:#06281b;display:grid;place-items:center;font-weight:700;flex-shrink:0}
 #who{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:start}
@@ -169,7 +169,7 @@ const PATHS = {
   mic:'M9 6a3 3 0 016 0v5a3 3 0 01-6 0zM5 11a7 7 0 0014 0M12 18v3', send:'M12 19V5M6 11l6-6 6 6', stop:'M7 7h10v10H7z',
   speak:'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 010 6', copy:'M9 9h11v11H9zM5 15V4h11', like:'M5 12l5 5 9-10', x:'M6 6l12 12M18 6L6 18',
   trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7M12 9a3 3 0 100 6 3 3 0 000-6',
-  exit:'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9', file:'M6 3h9l4 4v14H6zM12 10v7M9 14l3 3 3-3', play:'M8 5l11 7-11 7z'
+  exit:'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9', file:'M6 3h9l4 4v14H6zM12 10v7M9 14l3 3 3-3', play:'M8 5l11 7-11 7z', dots:'M5 12h.01M12 12h.01M19 12h.01', pin:'M9 4h6l-1 6 3 4H7l3-4zM12 14v6'
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[n]}"/></svg>`;
 const setBtn = (b, icon, label = '') => { b.innerHTML = ic(icon); b.append(label); };
@@ -269,10 +269,12 @@ function paintWho() {
 function paintChats() {
   paintWho();
   $('chats').textContent = '';
-  for (const c of chats) {
-    const row = document.createElement('div');
+  const save = () => { store('404chats:' + uid, chats); paintChats(); };
+  for (const c of [...chats].sort((x, y) => !!y.pin - !!x.pin)) {
+    const row = document.createElement('div'), menu = document.createElement('div');
     row.className = 'chat' + (cur === c ? ' sel' : '');
-    button(row, '', c.title, () => {
+    menu.className = 'opts'; menu.hidden = true;
+    button(row, c.pin ? 'pin' : '', c.title, () => {
       reset(); cur = c;
       for (const [q, a] of c.turns) {
         add('me', q);
@@ -283,14 +285,40 @@ function paintChats() {
       paintChats();
       $('side').classList.remove('open');
     });
-    button(row, 'trash', '', () => {
+    button(row, 'dots', '', () => {
+      const show = menu.hidden;
+      document.querySelectorAll('#chats .opts').forEach(x => x.hidden = true);
+      menu.hidden = !show;
+    }).ariaLabel = 'خيارات';
+    button(menu, 'pin', c.pin ? 'إلغاء التثبيت' : 'تثبيت', () => { c.pin = !c.pin; save(); });
+    button(menu, 'trash', 'حذف', () => {
       if (!confirm('تحذف هذي المحادثة؟')) return;
-      chats = chats.filter(x => x !== c); store('404chats:' + uid, chats);
+      chats = chats.filter(x => x !== c);
       if (cur === c) reset();
-      paintChats();
-    }).ariaLabel = 'حذف';
+      save();
+    });
+    row.append(menu);
     $('chats').append(row);
   }
+}
+
+/* الذكاء يسمي المحادثة حسب موضوعها */
+async function nameChat(c, question, answer) {
+  const owner = uid;
+  try {
+    const { data: { session } } = await db.auth.getSession();
+    const res = await fetch(`${URL_DB}/functions/v1/call404`, {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: 'Bearer ' + session?.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'user', content: `اكتب عنوان قصير (من كلمتين إلى أربع) لموضوع هالمحادثة. رد بالعنوان فقط بدون علامات.\nالسؤال: ${question.slice(0, 500)}\nالرد: ${answer.slice(0, 500)}` }], image: null })
+    });
+    if (!res.ok) return;
+    const title = (await res.text()).replace(/["'«»*#`\n.]/g, ' ').trim().slice(0, 40);
+    if (!title || owner !== uid || !chats.includes(c)) return;
+    c.title = title;
+    store('404chats:' + uid, chats);
+    paintChats();
+  } catch { /* يبقى العنوان المؤقت */ }
 }
 
 /* الرسائل */
@@ -325,6 +353,13 @@ function codeBox(lang, code, done) {
   const dup = button(bar, 'copy', '', b => copy(b, code));
   dup.ariaLabel = dup.title = 'نسخ الكود';
   if (done && (/^(html|svg)$/i.test(lang) || /^\s*<(!doctype|html|svg)/i.test(code))) {
+    button(bar, 'file', 'تحميل', () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([code], { type: /^\s*<svg/i.test(code) ? 'image/svg+xml' : 'text/html' }));
+      a.download = /^\s*<svg/i.test(code) ? '404.svg' : '404.html';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
     let frame;
     button(bar, 'play', 'معاينة', b => {
       if (frame) { frame.remove(); frame = null; pre.hidden = false; return setBtn(b, 'play', 'معاينة'); }
@@ -333,6 +368,7 @@ function codeBox(lang, code, done) {
       frame.srcdoc = code;
       pre.hidden = true;
       box.append(frame);
+      frame.onload = () => frame.focus();
       setBtn(b, 'x', 'رجوع للكود');
     });
   }
@@ -492,14 +528,27 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const LOOKS = ['مجلة فاخرة بعناوين ضخمة ومساحات واسعة', 'داكن سينمائي بإضاءات ملونة', 'بسيط وهادئ بخطوط رفيعة', 'جريء بكتل ألوان صريحة وحدود واضحة', 'ناعم وعضوي بأشكال منحنية', 'تراثي عصري بزخارف هندسية', 'تقني دقيق بشبكة منظمة'];
 const HEROES = ['واجهة منقسمة نصين', 'عنوان عملاق يملأ الشاشة', 'المنتج الأبرز في المنتصف مع تفاصيله حوله', 'شريط عروض متحرك', 'شبكة صور غير متساوية', 'بحث أو حجز مباشر من أول شاشة'];
 const FONTS = ['Tajawal', 'Cairo', 'Almarai', 'IBM Plex Sans Arabic', 'El Messiri', 'Reem Kufi', 'Readex Pro', 'Alexandria'];
+const GAME = /لعب[ةه]|[أا]لعاب|\bgame\b/i;
+function gameRules(messages) {
+  const text = messages.at(-1).content;
+  const made = messages.some(m => m.role === 'assistant' && /<canvas|requestAnimationFrame/.test(m.content));
+  const asked = GAME.test(text);
+  const edit = made && /عدل|غير|غيّر|ضيف|أضف|طور|صلح|ما يشتغل|خلل|أسرع|أبطأ|اللعب/.test(text);
+  if (!asked && !edit) return '';
+  let r = ' إذا كان الطلب بناء أو تعديل لعبة: اشتغل كمطور ألعاب محترف، وأعطِ ملف HTML واحد كامل داخل ```html بدون أي ملفات خارجية. المطلوب: حلقة لعب بـ requestAnimationFrame وحركة محسوبة بالوقت، تحكم باللمس (أزرار على الشاشة أو سحب) وبالكيبورد، canvas يتأقلم مع حجم الشاشة، شاشة بداية فيها طريقة اللعب، نقاط، صعوبة تزيد بالتدريج، إيقاف مؤقت، خسارة وإعادة لعب، تصادم دقيق، مؤثرات بسيطة وأصوات بـ WebAudio بعد أول لمسة. لا تستخدم localStorage إلا داخل try/catch. اكتب اللعبة كاملة بدون "أكمل الباقي"، وراجع الكود ذهنياً قبل التسليم عشان ما فيه زر أو متغير ناقص.';
+  if (made && edit) r += ' هذا تعديل: حافظ على اللعبة الحالية وغيّر المطلوب فقط، وأرجع الملف كامل.';
+  return r;
+}
 function designRules(messages) {
   const text = messages.at(-1).content;
+  const game = gameRules(messages);
+  if (game) return game;
   const made = messages.some(m => m.role === 'assistant' && /<(!doctype|html)/i.test(m.content));
   const fresh = /(سو|صمم|ابني|انشئ|أنشئ|ابي|أبي|ابغى|أبغى).{0,20}(موقع|متجر|صفحة)|(موقع|متجر|تصميم) جديد/.test(text);
   if (!fresh && !(made || /موقع|متجر|صفحة|تصميم/.test(text))) return '';
   let r = ' إذا كان الطلب عن موقع أو تصميم: اشتغل كمصمم محترف، وأعطِ ملف HTML واحد كامل داخل ```html. نبرة أسلوبك للسوالف فقط وليست لنصوص الموقع.';
   if (made && !fresh) return r + ' هذا تعديل: حافظ على التصميم الحالي وغيّر المطلوب فقط، وأرجع الملف كامل.';
-  return r + ` افهم النشاط أولاً، واختر له ألوان وأقسام ومحتوى تخصه هو (لا تستخدم قالب عام ولا نص تجريبي). الاتجاه لهذا الموقع: ${pick(LOOKS)}، وبداية الصفحة: ${pick(HEROES)}، وخط العناوين ${pick(FONTS)} من Google Fonts. إذا طلب المستخدم ألوان أو شكل معين فكلامه أولى. المطلوب: RTL، للجوال أولاً ثم الشاشات الكبيرة، تدرج واضح للعناوين، مسافات مريحة، تباين مقروء، أيقونات SVG موحدة بدل الإيموجي، رسومات SVG أو CSS بدل روابط صور وهمية، حركات خفيفة، وكل زر يشتغل فعلاً (قائمة، سلة أو حجز أو نموذج حسب النشاط). لا تخترع أرقام أو تقييمات عملاء على أنها حقيقية.`;
+  return r + ` افهم النشاط أولاً، واختر له ألوان وأقسام ومحتوى تخصه هو (لا تستخدم قالب عام ولا نص تجريبي). الاتجاه لهذا الموقع: ${pick(LOOKS)}، وبداية الصفحة: ${pick(HEROES)}، وخط العناوين ${pick(FONTS)} من Google Fonts. إذا طلب المستخدم ألوان أو شكل معين فكلامه أولى. المطلوب: RTL، للجوال أولاً ثم الشاشات الكبيرة، تدرج واضح للعناوين، مسافات مريحة، تباين مقروء، أيقونات SVG موحدة بدل الإيموجي، رسومات SVG أو CSS بدل روابط صور وهمية، حركات خفيفة، وكل زر يشتغل فعلاً (قائمة، سلة أو حجز أو نموذج حسب النشاط). لا تخترع أرقام أو تقييمات عملاء على أنها حقيقية. اكتب الملف كامل بدون "أكمل الباقي"، ونماذج الإدخال تتحقق من القيم وتعرض رسالة نجاح أو خطأ، والقوائم والسلة تتحدث فوراً، ولا تستخدم localStorage إلا داخل try/catch. قبل التسليم تأكد إن ما فيه تمرير أفقي على الجوال وإن كل رابط داخلي يروح لقسم موجود.`;
 }
 
 /* نرسل الأسلوب مع آخر رسالة، بدون تعديل السيرفر */
@@ -574,6 +623,7 @@ async function send() {
     render(out, reply, true, /pdf|بي ?دي ?[اإ]ف/i.test(text));
     if (!cur) { cur = { id: Date.now(), title: text.slice(0, 40), turns: [] }; chats.unshift(cur); }
     cur.turns.push([text, reply]);
+    if (cur.turns.length === 1) nameChat(cur, text, reply);
     store('404chats:' + uid, chats);
     paintChats();
   } else {
@@ -644,6 +694,69 @@ $('mic').onclick = () => {
 };
 </script>
 <script>
+/* بطاقات الصور */
+(() => {
+  const style = document.createElement('style');
+  style.textContent = '.card{display:flex;flex-direction:column;gap:6px;max-width:340px;border:1px solid #d5ddd9;border-radius:12px;padding:10px;margin:8px 0;white-space:normal}.card img{width:100%;height:200px;object-fit:contain;border-radius:8px}';
+  document.head.append(style);
+
+  const cache = new Map();
+  const look = url => {
+    if (!cache.has(url)) cache.set(url, (async () => {
+      const { data: { session } } = await db.auth.getSession();
+      const res = await fetch(`${URL_DB}/functions/v1/call404`, {
+        method: 'POST',
+        headers: { apikey: KEY, Authorization: 'Bearer ' + session?.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ preview: url })
+      });
+      if (!res.ok) throw new Error(res.status);
+      return res.json();
+    })().catch(() => { cache.delete(url); return null; }));
+    return cache.get(url);
+  };
+  const link = (href, text) => {
+    const a = document.createElement('a');
+    a.href = href; a.textContent = text; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    return a;
+  };
+  function card(name, url) {
+    const box = document.createElement('div'), title = document.createElement('b'), page = link(url, 'صفحة المنتج');
+    box.className = 'card'; title.textContent = name;
+    box.append(title, page);
+    look(url).then(d => {
+      if (d?.image) {
+        const img = new Image();
+        img.alt = name; img.referrerPolicy = 'no-referrer';
+        img.onerror = () => img.remove();
+        img.src = d.image;
+        box.prepend(img);
+      } else {
+        if (d && !d.ok) page.remove();
+        box.append(link('https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(name), 'صور في Google'));
+      }
+    });
+    return box;
+  }
+
+  const plain = prose;
+  prose = text => {
+    const parts = text.split(/\[\[([^|\]\n]+)\|(https:\/\/[^\]\s]+)\]\]/);
+    const box = document.createElement('div');
+    for (let i = 0; i < parts.length; i += 3) {
+      if (parts[i].trim()) box.append(plain(parts[i].trim()));
+      if (i + 2 < parts.length) box.append(card(parts[i + 1], parts[i + 2]));
+    }
+    return box;
+  };
+
+  const styled = withStyle;
+  withStyle = messages => {
+    const out = styled(messages), last = out.at(-1);
+    out[out.length - 1] = { ...last, content: '[تعليمات العرض: إذا سأل عن منتج أو جهاز أو مكان أو طلب صور أو روابط، اكتب كل عنصر في سطر لحاله بهالشكل بالضبط: [[الاسم|https://رابط صفحته الرسمية]] وبعده سطر يشرحه. ثلاثة عناصر بالكثير. لا تخترع روابط، وإذا ما تعرف الرابط الدقيق حط رابط الموقع الرسمي للشركة. لا تستخدم هالشكل داخل الأكواد.]\n' + last.content };
+    return out;
+  };
+})();
+
 /* addon404 */
 (() => {
   const win = document.querySelector('#settings .win');
@@ -660,7 +773,7 @@ $('mic').onclick = () => {
 
   // الربط
   const API = URL_DB + '/functions/v1/api404';
-  const info = el('p', 'تبي تطبيق دردشة خاص فيك يرد عليه 404؟ انسخ التعليمات وأعطها أي ذكاء اصطناعي وهو يسويه لك. عندك 100 رسالة باليوم تتجدد 12 بالليل بتوقيت السعودية، وللدردشة بس بدون أكواد. لا تعطي مفتاحك أحد.');
+  const info = el('p', 'تبي تطبيق دردشة خاص فيك يرد عليه 404؟ انسخ التعليمات وأعطها أي ذكاء اصطناعي وهو يسويه لك. عندك 30 رسالة باليوم تتجدد 12 بالليل بتوقيت السعودية، وللدردشة بس بدون أكواد. لا تعطي مفتاحك أحد.');
   info.style.cssText = 'color:inherit;text-align:start';
   const make = el('button', 'حاول مرة ثانية'), renew = el('button', 'غيّر المفتاح'), copyIt = el('button', 'انسخ التعليمات', 'go');
   const area = el('textarea'); area.readOnly = true; area.rows = 6; area.dir = 'auto'; area.style.flex = 'none';
@@ -696,8 +809,8 @@ $('mic').onclick = () => {
 أرسل POST على الرابط، هيدر Content-Type: application/json
 الجسم: {"messages":[{"role":"user","content":"هلا"}]}
 الرد: {"reply":"..."} وعند الخطأ: {"error":"..."}
-أرسل آخر 4 رسائل (role إما user أو assistant).
-دردشة فقط، اعرض الرد كنص عادي. الحد 100 رسالة باليوم.`;
+أرسل آخر رسالتين بالكثير (role إما user أو assistant)، وكل رسالة أقل من 500 حرف.
+دردشة فقط، اعرض الرد كنص عادي. الحد 30 رسالة باليوم.`;
       keyF.input.value = data.key; linkF.input.value = `${API}?key=${data.key}`;
       keyF.b.textContent = linkF.b.textContent = 'نسخ'; copyIt.textContent = 'انسخ التعليمات';
       copyIt.hidden = renew.hidden = keyF.wrap.hidden = linkF.wrap.hidden = false; make.hidden = true;
