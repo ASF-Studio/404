@@ -98,6 +98,12 @@ aside #gear{border-top:1px solid #ffffff1f;border-radius:0;padding:12px 4px 2px;
 #who{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:start}
 @media(max-width:760px){aside{border-radius:20px 0 0 20px}aside.open{box-shadow:0 0 0 100vmax #0006}}
 .ver{display:block;text-align:center;font-size:11px;color:#8a9a93;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+.think{display:flex;align-items:center;gap:5px;padding:4px 0}
+.think .face{animation:talk .5s ease-in-out infinite alternate;margin-inline-end:6px}
+.think i{width:8px;height:8px;border-radius:50%;background:#0b7a4b;animation:dot .9s ease-in-out infinite}
+.think i:nth-of-type(2){animation-delay:.15s}.think i:nth-of-type(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){.think .face{animation:none}.think i{animation-duration:2s}}
 </style>
 </head>
 <body>
@@ -585,7 +591,9 @@ async function send() {
   clearPhoto();
   history.push({ role: 'user', content: text });
   history = history.slice(-9);
-  const out = add('bot', 'يفكر...'), list = $('list');
+  const out = add('bot', ''), list = $('list');
+  out.innerHTML = `<div class="think" role="status" aria-label="يفكر">${FACE}<i></i><i></i><i></i></div>`;
+  out.scrollIntoView({ block: 'nearest' });
   let reply = '', timer;
   const stop = current = new AbortController();
   setBtn($('send'), 'stop');
