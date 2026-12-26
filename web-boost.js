@@ -1,4 +1,4 @@
-/* تقوية 404 — النسخة 2: تعليمات أذكى + فحص أسرع وأدق + إصلاح تلقائي على جولتين + أزرار تطوير */
+/* تقوية 404 — النسخة 3 الخفيفة: تعليمات مختصرة + طلب واحد لكل بناء + إصلاح مرة وحدة للخلل الحقيقي + أزرار تطوير */
 (() => {
   if (window.webBoost) return;
   /* ما يشتغل إلا إذا التطبيق الأصلي محمّل، عشان ما يكسر الصفحة */
@@ -6,36 +6,23 @@
     console.warn('[webBoost] التطبيق الأصلي مو محمّل، ما تم التفعيل');
     return;
   }
-  window.webBoost = 2;
+  window.webBoost = 3;
 
   const SITE = /موقع|متجر|صفحة هبوط|صفحه هبوط|بورتفوليو|معرض أعمال|لوحة تحكم|landing|website|portfolio|dashboard/i;
   const GAME_ASK = /لعبة|لعبه|ألعاب|العاب|game/i;
   const EDIT = /عدل|عدّل|غير|غيّر|ضيف|أضف|اضف|طور|طوّر|حسن|حسّن|صلح|صلّح|كبر|صغر|لون|قسم|زر|قائمة|أسرع|اسرع|أبطأ|مرحلة|يشتغل|احذف|شيل|بدّل|بدل|رتب/;
   const FRESH = /(سو|سوي|سوّ|صمم|صمّم|ابني|ابنِ|اعمل|أنشئ|انشئ|اصنع|برمج|ابي|أبي|ابغى|أبغى).{0,20}(لعبة|لعبه|موقع|متجر|صفحة|صفحه)/;
 
-  const SITE_RULES = [
-    'أنت مصمم ومطور مواقع محترف. سلّم ملف HTML واحد كامل داخل ```html.',
-    'قبل الكتابة حدد: الزائر مين، وأهم شي يسويه، ثم رتب الأقسام على هذا.',
-    'التصميم: 3 ألوان ولون محايد كمتغيرات CSS، مقاسات خطوط متدرجة بـ clamp، مسافات من مضاعفات 8، وعرض محتوى أقصاه 1100px.',
-    'الجوال أولاً: وسم viewport موجود، ما فيه تمرير أفقي، الأزرار 44px على الأقل، والقائمة تفتح وتقفل.',
-    'التفاعل: كل زر ورابط يسوي شي فعلاً، النماذج تتحقق وتعرض رسالة، وحالات hover و focus واضحة، وحركات ظهور خفيفة.',
-    'المحتوى عربي حقيقي يخص النشاط مع dir="rtl" و lang="ar"، بدون نص تجريبي ولا أرقام وآراء مخترعة.',
-    'قسم أول قوي برسالة واضحة وزر رئيسي واحد، ورسومات SVG تخص النشاط، واحترم prefers-reduced-motion.',
-    'الخفة: بدون مكتبات ولا خطوط ولا صور خارجية، وتباين النص واضح.',
-    'قبل التسليم راجع: كل id تناديه موجود، وما فيه أخطاء جافا سكربت، والملف مكتمل لين </html>.'
-  ].join(' ');
-
-  const GAME_RULES = [
-    'أنت مطور ألعاب محترف. سلّم ملف HTML واحد كامل داخل ```html بدون ملفات خارجية.',
-    'ابنِ الكود على أقسام: حالة اللعبة، التحكم، التحديث، الرسم.',
-    'حلقة requestAnimationFrame بفرق وقت له حد أقصى، وتحكم باللمس والكيبورد، وشاشة تتأقلم مع المقاس ودقة الشاشة.',
-    'أضف مراحل تتغير فيها الأعداء والعوائق، وعناصر قوة، وصعوبة متدرجة، وجزيئات واهتزاز عند الضربة.',
-    'أصوات WebAudio بعد أول لمسة مع زر كتم، وإيقاف مؤقت، وإعادة لعب، وأفضل نتيجة داخل try/catch.',
-    'الأداء: لا تنشئ كائنات جديدة داخل الحلقة بدون داعي، واحذف العناصر اللي طلعت من الشاشة.',
-    'اكتب كود مختصر وكامل لين </html>، وراجع أن زر البداية يشتغل وكل متغير معرف.'
-  ].join(' ');
+  /* تعليمات مختصرة، والنقد الذاتي داخلها بدل جولة تطوير ثانية */
+  const SITE_RULES = 'مصمم مواقع محترف: ملف HTML واحد كامل داخل ```html لين </html>، بدون مكتبات ولا خطوط ولا صور خارجية. رتب الأقسام على أهم شي يسويه الزائر، وقسم أول قوي بزر رئيسي واحد. 3 ألوان ومحايد كمتغيرات CSS، خطوط بـ clamp، مسافات مضاعفات 8، عرض 1100px. الجوال أولاً: viewport، بدون تمرير أفقي، أزرار 44px، قائمة تفتح وتقفل. كل زر ونموذج يشتغل فعلاً مع hover و focus وحركة خفيفة تحترم prefers-reduced-motion. محتوى عربي حقيقي يخص النشاط (rtl) بدون نص تجريبي ولا أرقام مخترعة، ورسومات SVG. قبل التسليم انقدها كزائر صعب وعالج أضعف ثلاث نقاط، وتأكد كل id موجود وما فيه أخطاء.';
+  const GAME_RULES = 'مطور ألعاب محترف: ملف HTML واحد كامل داخل ```html لين </html> بدون ملفات خارجية، وكود مختصر. أقسام: حالة، تحكم، تحديث، رسم. حلقة requestAnimationFrame بفرق وقت محدود، لمس وكيبورد، وشاشة تتأقلم مع المقاس والدقة. مراحل وأعداء متغيرة، عناصر قوة، صعوبة متدرجة، جزيئات واهتزاز. أصوات WebAudio بعد أول لمسة مع كتم، إيقاف مؤقت، إعادة لعب، وأفضل نتيجة داخل try/catch. لا تنشئ كائنات داخل الحلقة واحذف اللي طلع من الشاشة. قبل التسليم انقدها كلاعب صعب: ممتعة من أول عشر ثواني، هدف واضح، ورسم أجمل من مربعات سادة، وزر البداية يشتغل وكل متغير معرف.';
+  const EDIT_RULES = 'عدّل المطلوب فقط وحافظ على الباقي شغال، وأعطني الملف كامل داخل ```html لين </html>، وتأكد كل id موجود وما فيه أخطاء.';
+  /* ملاحظات خفيفة ما تستاهل طلب إصلاح تلقائي */
+  const SOFT = /أصغر من 44px|viewport ناقص|مو موجود$/;
+  const KEEP_OLD = /رجع|رجّع|السابق|القديم|الأول|الاول|قبل/;
 
   const BLOCK = /```html[^\S\n]*\n([\s\S]*?)```/i;
+  const BLOCKS = /```html[^\S\n]*\n[\s\S]*?```/gi;
   const lastPage = () => {
     for (let i = history.length - 1; i >= 0; i--) {
       const m = history[i].role === 'assistant' && history[i].content.match(BLOCK);
@@ -45,15 +32,28 @@
   };
   const isGame = code => /<canvas|requestAnimationFrame/i.test(code);
 
-  /* 1) تعليمات أقوى */
+  /* 1) تعليمات أقوى وأخف */
+  let fixing = false;
   const style = withStyle;
   withStyle = messages => {
     const out = style(messages);
     try {
       const text = String(messages.at(-1)?.content || ''), page = lastPage();
-      const edit = page && EDIT.test(text);
-      const rules = GAME_ASK.test(text) || (edit && isGame(page)) ? GAME_RULES
-        : SITE.test(text) || edit ? SITE_RULES : '';
+      const game = GAME_ASK.test(text), site = SITE.test(text);
+      const fresh = !page || FRESH.test(text);
+      const rules = fixing ? ''
+        : fresh && (game || site) ? (game ? GAME_RULES : SITE_RULES)
+        : game || site || (page && EDIT.test(text)) ? EDIT_RULES : '';
+      /* يرسل آخر نسخة من الكود بس، والنسخ الأقدم تنحذف من الطلب */
+      if (!KEEP_OLD.test(text)) {
+        let kept = false;
+        for (let i = out.length - 1; i >= 0; i--) {
+          const m = out[i];
+          if (m.role !== 'assistant' || typeof m.content !== 'string' || !BLOCK.test(m.content)) continue;
+          if (!kept) { kept = true; continue; }
+          out[i] = { ...m, content: m.content.replace(BLOCKS, '[نسخة أقدم من الكود انحذفت للتخفيف]') };
+        }
+      }
       if (rules && out.length) {
         const last = out.at(-1);
         if (typeof last.content === 'string') out[out.length - 1] = { ...last, content: `[${rules}]\n${last.content}` };
@@ -173,7 +173,6 @@
   send = async () => {
     if (busy || running) return inner();
     const old = lastPage(), id = chatId;
-    const fresh = !old || FRESH.test($('text').value);
     current = null;
     await inner();
     const page = lastPage();
@@ -181,34 +180,16 @@
     running = true;
     try {
       const ready = () => !busy && !current?.byUser && id === chatId && !$('text').value.trim() && !pending.length;
-      const ask = async request => { $('text').value = request; current = null; await inner(); };
-      let latest = page, found = await check(latest);
-      if (!ready()) return;
-      /* النسخة الجديدة تاخذ جولة تطوير، والتعديل ينصلح بس إذا فيه خلل */
-      if (fresh) {
-        const goals = isGame(latest)
-          ? 'اللعب ممتع من أول عشر ثواني، التحكم سلس، فيه هدف وتقدم واضح، والرسم أجمل من مربعات ودوائر سادة.'
-          : 'الشكل مو قالب عام، القسم الأول يلفت، المسافات والخطوط متناسقة، والمحتوى يخص النشاط.';
-        await ask('طور النسخة هذي: انقدها كأنك لاعب أو زائر صعب ترضيه، وحدد أضعف ثلاث نقاط وعالجها. المطلوب: ' + goals + (found.length ? ' وعالج بعد: ' + found.join(' | ') + '.' : '') + ' حافظ على الشغال وأعطني الملف كامل.');
-        const next = lastPage();
-        if (next === latest || !ready()) return;
-        latest = next;
-        found = await check(latest);
-      }
-      /* إصلاح على جولتين كحد أقصى، ويوقف إذا ما فيه تقدم */
-      for (let round = 0; round < 2 && found.length && ready(); round++) {
-        await ask('بعد التجربة طلع: ' + found.join(' | ') + '. عالج السبب نفسه مو العرَض، لا تغيّر شي ثاني، وأعطني الملف كامل.');
-        const next = lastPage();
-        if (next === latest || !ready()) break;
-        latest = next;
-        const again = await check(latest);
-        const stuck = again.length >= found.length;
-        found = again;
-        if (stuck) break;
-      }
+      /* طلب إصلاح واحد فقط، وبس إذا فيه خلل حقيقي */
+      const found = (await check(page)).filter(f => !SOFT.test(f));
+      if (!found.length || !ready()) return;
+      fixing = true;
+      $('text').value = 'بعد التجربة طلع: ' + found.join(' | ') + '. عالج السبب نفسه مو العرَض، لا تغيّر شي ثاني، واختصر الكود لو طويل، وأعطني الملف كامل.';
+      current = null;
+      await inner();
     } catch (e) {
       console.warn('[webBoost]', e);
-    } finally { running = false; }
+    } finally { running = false; fixing = false; }
   };
 
   /* 3) أزرار تطوير تحت الكود */
