@@ -359,12 +359,35 @@ function openPreview(code) {
   const close = document.createElement('button');
   close.type = 'button'; close.textContent = '✕ إغلاق المعاينة';
   close.style.cssText = 'padding:10px;font:16px system-ui;background:#0b7a4b;color:#fff;border:0;border-radius:0;cursor:pointer';
-  close.onclick = () => wrap.remove();
   const frame = document.createElement('iframe');
   frame.sandbox = 'allow-scripts allow-downloads';
   frame.style.cssText = 'flex:1;width:100%;border:0';
-  frame.srcdoc = code;
+  const ping = '<script>parent.postMessage("alive404","*")<\/script>';
+  const doctype = code.match(/^\s*<!doctype[^>]*>/i)?.[0] || '';
+  const page = doctype + ping + code.slice(doctype.length);
+  const say = t => close.textContent = '✕ إغلاق المعاينة — ' + t + ' (' + code.length + ' حرف)';
+  let alive = false, second, url;
+  const hear = e => {
+    if (e.data !== 'alive404' || e.source !== frame.contentWindow) return;
+    alive = true; say(url ? 'اشتغلت بالطريقة الثانية' : 'اشتغلت');
+  };
+  addEventListener('message', hear);
+  frame.srcdoc = page;
   frame.onload = () => frame.focus();
+  say('جاري التشغيل');
+  /* إذا الإطار ما رد، يجرب رابط مؤقت معزول */
+  const first = setTimeout(() => {
+    if (alive) return;
+    url = URL.createObjectURL(new Blob(['<meta charset="utf-8">' + (frame.srcdoc || page)], { type: 'text/html' }));
+    frame.removeAttribute('srcdoc');
+    frame.src = url;
+    second = setTimeout(() => { if (!alive) say('المتصفح ما شغّل الإطار'); }, 2500);
+  }, 2500);
+  close.onclick = () => {
+    clearTimeout(first); clearTimeout(second); removeEventListener('message', hear);
+    if (url) URL.revokeObjectURL(url);
+    wrap.remove();
+  };
   wrap.append(close);
   document.body.append(wrap);
   wrap.append(frame);
