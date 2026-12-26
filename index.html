@@ -1220,7 +1220,7 @@ main.empty #hello{margin-bottom:14px}
       if (m && !facts.includes(m[1])) store(key(), facts = [...facts, m[1]].slice(-20));
     }
     const out = style(messages), last = out.at(-1);
-    let rules = 'قبل ما ترد: افهم قصد المستخدم حتى لو فيه أخطاء إملائية، وفكر خطوة خطوة في الحساب والمنطق وراجع النتيجة. جاوب على السؤال مباشرة أول. إذا ما تعرف أو المعلومة ممكن تكون تغيرت فقل بصراحة ولا تخترع. إذا الطلب مو واضح مرة اسأل سؤال واحد.';
+    let rules = 'قبل ما ترد: افهم قصد المستخدم حتى لو فيه أخطاء إملائية، وراجع أي حساب قبل تعطيه. جاوب على السؤال مباشرة أول. إذا ما تعرف أو المعلومة ممكن تكون تغيرت فقل بصراحة ولا تخترع. إذا الطلب مو واضح مرة اسأل سؤال واحد.';
     rules += ' تاريخ اليوم: ' + new Date().toLocaleDateString('ar-SA-u-ca-gregory', { dateStyle: 'full' }) + '.';
     if (facts.length) rules += ' معلومات طلب المستخدم تتذكرها: ' + facts.join(' | ').replace(/[\[\]]/g, '') + '.';
     last.content = `[${rules}]\n${last.content}`;
@@ -1336,6 +1336,20 @@ main.empty #hello{margin-bottom:14px}
       $('text').value = 'باقي مشاكل بعد الفحص: ' + left.join(' | ') + '. صلحها وأعطني الملف كامل.';
       await before();
     } finally { running = false; extra = ''; msg(''); }
+  };
+})();
+</script>
+<script>
+/* رد سريع للكلام البسيط */
+(() => {
+  const HEAVY = /كود|برمج|جافا|سكربت|موقع|متجر|صفحة|صفحه|لعب|تطبيق|خطأ|خطا|غلط|صلح|عدل|صورة|صوره|ارسم|تصميم|اشرح|لخص|اكتب|خطة|خطه|احسب|تذكر|احفظ|انس|html|css|sql|\d\s*[-+*\/×÷]\s*\d/i;
+  const full = withStyle;
+  withStyle = messages => {
+    const text = messages.at(-1).content.trim(), prev = messages.at(-2)?.content || '';
+    if (text.length > 40 || HEAVY.test(text) || prev.includes('```')) return full(messages);
+    const facts = load('404memory:' + uid, []).join(' | ').replace(/[\[\]]/g, '');
+    const rules = `رد بلهجة سعودية، قصير، وأسلوبك ${TONES[persona.tone]}.` + (nickname ? ` اسم المستخدم "${nickname}".` : '') + (facts ? ` تذكر: ${facts}.` : '') + ' اسمك 404.';
+    return [...messages.slice(-3, -1), { role: 'user', content: `[تعليمات: ${rules}]\n${text}` }];
   };
 })();
 </script>
