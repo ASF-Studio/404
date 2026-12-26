@@ -1395,5 +1395,34 @@ main.empty #hello{margin-bottom:14px}
   }))).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
+<script>
+/* تشغيل بملء الشاشة: إطار معزول جديد برا صندوق الكود */
+(() => {
+  const open = code => {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#111;display:flex;flex-direction:column';
+    const close = document.createElement('button');
+    close.type = 'button'; close.textContent = '✕ إغلاق';
+    close.style.cssText = 'padding:10px;font:16px system-ui;background:#0b7a4b;color:#fff;border:0;cursor:pointer';
+    close.onclick = () => wrap.remove();
+    const frame = document.createElement('iframe');
+    frame.sandbox = 'allow-scripts';
+    frame.style.cssText = 'flex:1;width:100%;border:0';
+    frame.srcdoc = code;
+    frame.onload = () => frame.focus();
+    wrap.append(close, frame);
+    document.body.append(wrap);
+  };
+  const add = () => $('list').querySelectorAll('.code:not([data-full])').forEach(box => {
+    const bar = box.querySelector('.bar');
+    const code = box.querySelector('pre')?.textContent || '';
+    if (!bar || ![...bar.querySelectorAll('button')].some(b => b.textContent.includes('معاينة'))) return;
+    box.dataset.full = '1';
+    button(bar, 'play', 'ملء الشاشة', () => open(code));
+  });
+  new MutationObserver(add).observe($('list'), { childList: true, subtree: true });
+  add();
+})();
+</script>
 </body>
 </html>
