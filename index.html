@@ -880,5 +880,82 @@ main.empty #send{margin-inline-start:auto}
   };
 })();
 </script>
+<script>
+/* توليد الصور تلقائياً */
+(() => {
+  let lastDraw = '', lastChat = -1;
+  document.querySelector('button[title="ارسم صورة"]')?.remove();
+
+  function drawPrompt(text) {
+    const t = text.replace(/[\u064B-\u0652ـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();
+    if (/كود|svg|html|css|جدول|مخطط/i.test(t)) return '';
+    if (lastDraw && lastChat === chatId && /^(?:(?:سو|سوي|ابي|ابغي) )?(?:(?:وحده|صوره) (?:ثانيه|غيرها)|غيرها|خلها|خليها)(?:\s|$)/.test(t)) return `${lastDraw}، ${text}`;
+    const rest = t.replace(/^(?:(?:هلا|طيب|يا|404|لو سمحت|ممكن|تقدر|ابي|ابغي|ابيك|ابغاك|ودي|اريد|انك)\s+)*/, '');
+    const draw = /^(?:ارسم|ترسم)(?:لي|ي لي)?\s/.test(rest);
+    const make = /^(?:سو|سوي|سولي|سويلي|تسوي|تسويلي|اعمل|صمم|صمملي|تصمم|ولد|ولدلي|انشئ|اصنع|طلع|طلعلي|هات|عطني|اعطني|تعطيني)\s+(?:(?:لي|لنا)\s+)?(?:صوره|رسمه|لوقو|شعار|خلفيه)(?:\s|$)/.test(rest);
+    const bare = /^(?:صوره|رسمه)\s/.test(rest) && !/كيف|ليش|وش|[?؟]/.test(t);
+    return draw || make || bare ? text : '';
+  }
+
+  async function drawInto(out, prompt) {
+    const id = chatId, stop = current = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 60000);
+    busy = true; setBtn($('send'), 'stop'); $('send').ariaLabel = 'إيقاف';
+    out.textContent = 'جاري الرسم...';
+    let ok = false;
+    try {
+      const { data: { session } } = await db.auth.getSession();
+      const res = await fetch(URL_DB + '/functions/v1/img404', {
+        method: 'POST', signal: stop.signal,
+        headers: { apikey: KEY, Authorization: 'Bearer ' + session?.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.image) out.textContent = data.error || 'ما قدرت أسوي الصورة';
+      else {
+        const img = new Image(), link = document.createElement('a');
+        img.src = 'data:image/jpeg;base64,' + data.image; img.alt = prompt;
+        link.href = img.src; link.download = '404.jpg'; link.textContent = 'تحميل الصورة';
+        img.onload = () => link.scrollIntoView({ block: 'nearest' });
+        out.textContent = ''; out.append(img, link);
+        lastDraw = prompt; lastChat = id; ok = true;
+      }
+    } catch { out.textContent = stop.signal.aborted ? 'وقفت الرسم' : 'تعذر الاتصال، جرب مرة ثانية'; }
+    clearTimeout(timer);
+    if (id === chatId) idle();
+    return ok && id === chatId;
+  }
+
+  /* لو صاغ الطلب بطريقة ثانية، الذكاء نفسه يعرف ويرسل وسم الرسم */
+  const oldStyle = withStyle;
+  withStyle = messages => {
+    const out = oldStyle(messages), last = out.at(-1);
+    last.content = '[تقدر ترسم صور. إذا كانت الرسالة تطلب صورة أو رسمة جديدة (مو كود) فلا تعتذر، ورد بسطر واحد فقط بهالشكل: [[IMG: وصف الصورة بالتفصيل]]]\n' + last.content;
+    return out;
+  };
+
+  const oldSend = send;
+  send = async () => {
+    if (busy) return;
+    const text = $('text').value.trim();
+    const wanted = !pending.length && text && drawPrompt(text);
+    if (wanted) {
+      rec?.abort(); hush(); msg('');
+      add('me', text); $('text').value = '';
+      if (await drawInto(add('bot', ''), wanted))
+        history.push({ role: 'user', content: text }, { role: 'assistant', content: 'رسمت لك الصورة.' });
+      return;
+    }
+    const id = chatId;
+    await oldSend();
+    const last = history.at(-1);
+    const tag = id === chatId && last?.role === 'assistant' && last.content.match(/\[\[IMG:\s*([\s\S]+?)\]\]/);
+    if (!tag) return;
+    last.content = 'رسمت لك الصورة.';
+    if (cur?.turns.length) { cur.turns.at(-1)[1] = last.content; store('404chats:' + uid, chats); }
+    await drawInto($('list').lastElementChild.firstElementChild, tag[1]);
+  };
+})();
+</script>
 </body>
 </html>
