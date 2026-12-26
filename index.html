@@ -723,66 +723,13 @@ $('mic').onclick = () => {
   style.append(kindsTitle, $('kinds'), tonesTitle, $('tones'));
   account.append(nameTitle, $('rename').parentElement, accountTitle, $('account'));
 
-  // الربط
-  const API = URL_DB + '/functions/v1/api404';
-  const info = el('p', 'تبي تطبيق دردشة خاص فيك يرد عليه 404؟ انسخ التعليمات وأعطها أي ذكاء اصطناعي وهو يسويه لك. عندك 30 رسالة باليوم تتجدد 12 بالليل بتوقيت السعودية، وللدردشة بس بدون أكواد. لا تعطي مفتاحك أحد.');
-  info.style.cssText = 'color:inherit;text-align:start';
-  const make = el('button', 'حاول مرة ثانية'), renew = el('button', 'غيّر المفتاح'), copyIt = el('button', 'انسخ التعليمات', 'go');
-  const area = el('textarea'); area.readOnly = true; area.rows = 6; area.dir = 'auto'; area.style.flex = 'none';
-  const field = label => {
-    const wrap = el('label', label), row = el('div', '', 'row'), input = el('input'), b = el('button', 'نسخ');
-    input.readOnly = true; input.dir = 'ltr'; input.style.minWidth = '0'; b.style.flex = 'none';
-    b.onclick = () => navigator.clipboard.writeText(input.value).then(() => b.textContent = 'تم').catch(() => input.select());
-    row.append(input, b); wrap.append(row);
-    return { wrap, input, b };
-  };
-  const keyF = field('مفتاحك العام'), linkF = field('رابطك');
-  const clear = () => {
-    area.value = keyF.input.value = linkF.input.value = '';
-    area.hidden = copyIt.hidden = renew.hidden = make.hidden = keyF.wrap.hidden = linkF.wrap.hidden = true;
-    copyIt.textContent = 'انسخ التعليمات'; keyF.b.textContent = linkF.b.textContent = 'نسخ';
-  };
-  async function getKey(isNew) {
-    const owner = uid;
-    make.disabled = renew.disabled = true;
-    try {
-      const { data: { session } } = await db.auth.getSession();
-      const res = await fetch(API, {
-        method: 'POST',
-        headers: { apikey: KEY, Authorization: 'Bearer ' + session?.access_token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'key', renew: isNew })
-      });
-      const data = await res.json();
-      if (!res.ok || !data.key) throw new Error(res.status + ' ' + (data.error || data.message || ''));
-      if (owner !== uid) return;
-      area.value = `سوِّ لي تطبيق دردشة (صفحة HTML واحدة بالعربي RTL) يستخدم واجهة 404.
-مفتاحي العام: ${data.key}
-رابطي: ${API}?key=${data.key}
-أرسل POST على الرابط، هيدر Content-Type: application/json
-الجسم: {"messages":[{"role":"user","content":"هلا"}]}
-الرد: {"reply":"..."} وعند الخطأ: {"error":"..."}
-أرسل رسالة واحدة (role = user) ما تتعدى 300 حرف.
-دردشة فقط، اعرض الرد كنص عادي. الحد 30 رسالة باليوم.`;
-      keyF.input.value = data.key; linkF.input.value = `${API}?key=${data.key}`;
-      keyF.b.textContent = linkF.b.textContent = 'نسخ'; copyIt.textContent = 'انسخ التعليمات';
-      copyIt.hidden = renew.hidden = keyF.wrap.hidden = linkF.wrap.hidden = false; make.hidden = true;
-    } catch (e) { make.hidden = false; alert('ما قدرت أجيب المفتاح\nالسبب: ' + e.message); }
-    finally { make.disabled = renew.disabled = false; }
-  }
-  make.onclick = () => getKey(false);
-  renew.onclick = () => { if (confirm('المفتاح والرابط القديم بيتعطلون. نكمل؟')) getKey(true); };
-  copyIt.onclick = () => navigator.clipboard.writeText(area.value)
-    .then(() => copyIt.textContent = 'تم النسخ')
-    .catch(() => { area.hidden = false; area.select(); alert('انسخ النص يدوياً'); });
-  clear();
-  account.append(el('h3', 'ربط 404 بذكاء اصطناعي ثاني'), info, make, keyF.wrap, linkF.wrap, area, copyIt, renew, $('out'));
+  account.append($('out'));
 
   win.querySelector('h2').after(menu, style, account, back);
   toStyle.onclick = () => show(style);
-  toAccount.onclick = () => { show(account); if (!make.disabled) getKey(false); };
+  toAccount.onclick = () => show(account);
   back.onclick = () => show(menu);
   $('gear').addEventListener('click', () => show(menu));
-  db.auth.onAuthStateChange((e, s) => { if (!s) clear(); });
   show(menu);
 
   // الرسائل الطويلة
