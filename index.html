@@ -971,14 +971,90 @@ main.empty #send{margin-inline-start:auto}
   box.append(img, save, x);
   document.body.append(box);
   const close = () => box.hidden = true;
-  $('list').addEventListener('click', e => {
-    if (e.target.tagName !== 'IMG') return;
+  document.addEventListener('click', e => {
+    if (!e.target.matches('#list img, #gallery img')) return;
     img.src = save.href = e.target.src; img.alt = e.target.alt;
     box.hidden = false; x.focus();
   });
   box.onclick = e => { if (e.target !== img && e.target !== save) close(); };
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-  document.head.insertAdjacentHTML('beforeend', '<style>#list img{cursor:zoom-in}</style>');
+  document.head.insertAdjacentHTML('beforeend', '<style>#list img,#gallery img{cursor:zoom-in}</style>');
+})();
+</script>
+<script>
+/* قسم إنشاء الصور */
+(() => {
+  const nav = document.createElement('button');
+  nav.type = 'button'; setBtn(nav, 'image', 'إنشاء صور');
+  $('new').after(nav);
+  document.body.insertAdjacentHTML('beforeend', `<div id="studio" class="modal" hidden>
+    <div class="win" role="dialog" aria-label="إنشاء صور" style="max-width:720px">
+      <h2>إنشاء صور</h2>
+      <textarea id="studioText" rows="3" maxlength="500" placeholder="اوصف الصورة اللي تبيها" aria-label="وصف الصورة" style="flex:none"></textarea>
+      <button type="button" class="go" id="studioGo">ارسم</button>
+      <p id="studioMsg" role="status"></p>
+      <div id="gallery" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px"></div>
+      <button type="button" id="studioClose">رجوع</button>
+    </div></div>`);
+
+  /* الصور تنحفظ على هذا الجهاز */
+  const open = new Promise((ok, no) => {
+    const r = indexedDB.open('404imgs', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('i', { autoIncrement: true });
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => no(r.error);
+  });
+  const run = async (mode, act) => {
+    const base = await open;
+    return new Promise((ok, no) => {
+      const tx = base.transaction('i', mode), q = act(tx.objectStore('i'));
+      tx.oncomplete = () => ok(q.result);
+      tx.onerror = () => no(tx.error);
+    });
+  };
+  const keep = (src, prompt) => run('readwrite', s => s.add({ uid, src, prompt })).then(paint).catch(() => {});
+  async function paint() {
+    const owner = uid;
+    const [all, keys] = await Promise.all([run('readonly', s => s.getAll()), run('readonly', s => s.getAllKeys())]);
+    if (owner !== uid) return;
+    $('gallery').textContent = '';
+    for (let n = all.length - 1; n >= 0; n--) {
+      if (all[n].uid !== uid) continue;
+      const item = document.createElement('div'), img = new Image();
+      item.style.cssText = 'display:flex;flex-direction:column;gap:4px';
+      img.src = all[n].src; img.alt = all[n].prompt;
+      img.style.cssText = 'width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px';
+      item.append(img);
+      button(item, 'trash', 'حذف', () => { if (confirm('تحذف هذي الصورة؟')) run('readwrite', s => s.delete(keys[n])).then(paint); });
+      $('gallery').append(item);
+    }
+  }
+
+  nav.onclick = () => { $('side').classList.remove('open'); $('studio').hidden = false; $('studioMsg').textContent = ''; paint().catch(() => {}); };
+  $('studioClose').onclick = () => $('studio').hidden = true;
+  $('studioGo').onclick = async () => {
+    const prompt = $('studioText').value.trim(), note = t => $('studioMsg').textContent = t;
+    if (!prompt) return note('اكتب وصف الصورة أول');
+    $('studioGo').disabled = true; note('جاري الرسم...');
+    try {
+      const { data: { session } } = await db.auth.getSession();
+      const res = await fetch(URL_DB + '/functions/v1/img404', {
+        method: 'POST', signal: AbortSignal.timeout(60000),
+        headers: { apikey: KEY, Authorization: 'Bearer ' + session?.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.image) note(data.error || 'ما قدرت أسوي الصورة');
+      else { await keep('data:image/jpeg;base64,' + data.image, prompt); note(''); $('studioText').value = ''; }
+    } catch { note('تعذر الاتصال، جرب مرة ثانية'); }
+    $('studioGo').disabled = false;
+  };
+
+  /* صور المحادثة تنضاف للمعرض */
+  new MutationObserver(list => list.forEach(r => r.addedNodes.forEach(x => {
+    if (x.tagName === 'IMG' && r.target.closest('.bot')) keep(x.src, x.alt);
+  }))).observe($('list'), { childList: true, subtree: true });
+  db.auth.onAuthStateChange((e, s) => { if (!s) $('studio').hidden = true; });
 })();
 </script>
 </body>
