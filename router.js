@@ -27,7 +27,17 @@
     const text = String(messages.at(-1)?.content || '').trim();
     const hasCode = messages.some(m => m.role === 'assistant' && m.content.includes('```'));
     const type = kind(text, hasCode);
-    if (type === 'work') return full(messages);
+    if (type === 'work') {
+      const out = full(messages), last = out.at(-1);
+      let content = last.content;
+      /* ما يذكر اسم الاستديو داخل المشاريع إلا إذا انطلب */
+      if (!/asf|اسم الاستديو|حقوق/i.test(text)) {
+        content = content.replace(/ASF استديو[\s\S]*?ما عندك\./, '')
+          + `\n[مهم: لا تكتب ASF ولا 404 ولا "جميع الحقوق محفوظة" ولا سنة داخل اللعبة أو الموقع، وإذا موجودة في الكود السابق فاحذفها. السنة الحالية ${new Date().getFullYear()}.]`;
+      }
+      out[out.length - 1] = { ...last, content };
+      return out;
+    }
 
     /* رد خفيف: آخر كم رسالة، والكود القديم ينرسل بس إذا السؤال عنه */
     const aboutCode = /الكود|اللعبة|اللعبه|الموقع|هذا|هذي/.test(text) && type === 'ask';
