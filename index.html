@@ -1694,5 +1694,31 @@ new MutationObserver(() => $('list').querySelectorAll('.code > .bar.boost').forE
   };
 })();
 </script>
+<script>
+/* الرسم يكمل بالسوالف بدون ما تقول ارسم */
+(() => {
+  const DREW = /^(رسمت|عدلت) لك الصورة\.?$/;
+  const style = withStyle;
+  withStyle = messages => {
+    const out = style(messages).map((m, i, all) =>
+      m.role === 'assistant' && DREW.test(m.content) && all[i - 1] ? { ...m, content: `[[IMG: ${all[i - 1].content.slice(-200)}]]` } : m);
+    const last = out.at(-1);
+    out[out.length - 1] = { ...last, content: '[مهم: التطبيق يرسم الصور فعلاً، فممنوع تقول إنك ما تقدر ترسم. إذا الرسالة تطلب صورة، أو تكمل على صورة قبلها (مثل: طيب طفل، وديناصور، خلها بالليل)، رد بسطر واحد فقط: [[IMG: وصف كامل للصورة يشمل المطلوب من قبل]]. السوالف والأسئلة العادية رد عليها عادي.]\n' + last.content };
+    return out;
+  };
+
+  const before = send;
+  send = async () => {
+    if (busy) return;
+    const text = $('text').value.trim(), prev = history.at(-1);
+    const more = text.match(/^(?:طيب|و|وبعد|كمان|بعد|الحين|بعدين)\s+(.{2,60})$/);
+    if (more && !pending.length && prev?.role === 'assistant' && DREW.test(prev.content) &&
+        !/[?؟]|وش|ليش|كيف|متى|مين|شكرا|مشكور|كفو|حلو|خل|غير|ضيف|ضف|شيل|عدل|لون|كود|موقع|لعب/.test(more[1])) {
+      $('text').value = 'ارسم لي ' + more[1];
+    }
+    return before();
+  };
+})();
+</script>
 </body>
 </html>
