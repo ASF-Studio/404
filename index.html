@@ -1620,7 +1620,7 @@ new MutationObserver(() => $('list').querySelectorAll('.code > .bar.boost').forE
     if (!ac) return;
     stop();
     ac.resume();
-    master = ac.createGain(); master.gain.value = .4;
+    master = ac.createGain(); master.gain.value = .22;
     const limit = ac.createDynamicsCompressor(), filter = ac.createBiquadFilter(), hall = ac.createConvolver();
     const t = ac.currentTime + .05;
     /* قاعة كبيرة */
@@ -1641,10 +1641,8 @@ new MutationObserver(() => $('list').querySelectorAll('.code > .bar.boost').forE
     chords.forEach((c, i) => {
       const at = t + i * 3, last = i === 4, length = last ? 7 : 4;
       c.forEach(f => { strings(f, at, length, .025 + i * .004); strings(f * 2, at, length, .012 + i * .003); });
-      voice('sine', c[0] / 2, at, length, .22, .3, .1);
-      [0, 1, 2].forEach((n, k) => voice('sine', c[n] * 4, at + k * .9, 2.4, .035, .08, .9));
+      voice('sine', c[0] / 2, at, length, .08, 2, .1);
     });
-    [587.3, 698.5, 880].forEach((f, k) => voice('sine', f, t + 12 + k * .9, 5, .04, .5, .9));
     /* تستمر لين تدخل التطبيق */
     timer = setTimeout(() => document.querySelector('.ux') ? play() : stop(), 20000);
   };
