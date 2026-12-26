@@ -1354,5 +1354,29 @@ main.empty #hello{margin-bottom:14px}
 })();
 </script>
 <script src="web-boost.js"></script>
+<script>
+/* إصلاح المعاينة: ذاكرة مؤقتة بدل localStorage المحظور داخل الإطار */
+(() => {
+  const shim = () => ['localStorage', 'sessionStorage'].forEach(name => {
+    try { window[name].length; } catch {
+      const m = new Map();
+      Object.defineProperty(window, name, { configurable: true, value: {
+        getItem: k => m.has(String(k)) ? m.get(String(k)) : null,
+        setItem: (k, v) => m.set(String(k), String(v)),
+        removeItem: k => m.delete(String(k)),
+        clear: () => m.clear(),
+        key: i => [...m.keys()][i] ?? null,
+        get length() { return m.size; }
+      } });
+    }
+  });
+  const tag = '<script>(' + shim + ')()<\/script>';
+  new MutationObserver(list => list.forEach(r => r.addedNodes.forEach(f => {
+    if (f.tagName !== 'IFRAME' || !f.srcdoc || !f.hasAttribute('sandbox')) return;
+    const doctype = f.srcdoc.match(/^\s*<!doctype[^>]*>/i)?.[0] || '';
+    f.srcdoc = doctype + tag + f.srcdoc.slice(doctype.length);
+  }))).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
 </body>
 </html>
