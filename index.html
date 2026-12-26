@@ -1057,5 +1057,35 @@ main.empty #send{margin-inline-start:auto}
   db.auth.onAuthStateChange((e, s) => { if (!s) $('studio').hidden = true; });
 })();
 </script>
+<script>
+/* تعريف التطبيق في البداية */
+(() => {
+  PATHS.code = 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16';
+  const box = document.createElement('div');
+  box.id = 'intro';
+  const add = (icon, title, info, start) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = ic(icon);
+    const name = document.createElement('b'), small = document.createElement('small');
+    name.textContent = title; small.textContent = info;
+    b.append(name, small);
+    b.onclick = () => { $('text').value = start; $('text').focus(); };
+    box.append(b);
+  };
+  add('image', 'صور', 'اوصف أي شي وأرسمه لك', 'ارسم لي ');
+  add('code', 'كودنج', 'أبني لك مواقع وألعاب وأكواد', 'سو لي كود ');
+  $('hello').after(box);
+  document.head.insertAdjacentHTML('beforeend', `<style>
+#intro{display:none;justify-content:center;gap:10px;width:calc(100% - 24px);max-width:680px;margin:0 auto 14px}
+main.empty #intro{display:flex}
+#intro button{flex:1;flex-direction:column;gap:4px;padding:14px 10px;border-radius:18px;text-align:center}
+#intro button:hover{background:#e3f4ec;border-color:#0b7a4b}
+#intro svg{width:28px;height:28px;color:#0b7a4b}
+#intro small{font-size:13px;color:#5d6f67}
+main.empty #hello{margin-bottom:14px}
+</style>`);
+})();
+</script>
 </body>
 </html>
