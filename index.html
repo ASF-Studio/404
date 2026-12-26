@@ -1645,13 +1645,19 @@ new MutationObserver(() => $('list').querySelectorAll('.code > .bar.boost').forE
       [0, 1, 2].forEach((n, k) => voice('sine', c[n] * 4, at + k * .9, 2.4, .035, .08, .9));
     });
     [587.3, 698.5, 880].forEach((f, k) => voice('sine', f, t + 12 + k * .9, 5, .04, .5, .9));
-    timer = setTimeout(stop, 21000);
+    /* تستمر لين تدخل التطبيق */
+    timer = setTimeout(() => document.querySelector('.ux') ? play() : stop(), 20000);
   };
   /* المتصفح ما يسمح بالصوت إلا بعد ضغطة، فنجهزه وقت الضغط */
   $('form').addEventListener('submit', () => {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (Audio) { ac ||= new Audio(); ac.resume(); }
   }, true);
+
+  /* أول ما تنشال شاشة الترحيب تنتهي الموسيقى */
+  new MutationObserver(list => {
+    if (list.some(r => [...r.removedNodes].some(n => n.classList?.contains('ux')))) stop();
+  }).observe(document.body, { childList: true });
 
   let wasOut = false;
   db.auth.onAuthStateChange((e, s) => {
