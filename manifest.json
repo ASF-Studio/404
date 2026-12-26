@@ -7,10 +7,6 @@
   "theme_color": "#0b7a4b",
   "start_url": "./index.html",
   "icons": [
-    {
-      "src": "icon.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
+    { "src": "icon%20(2).png", "sizes": "512x512", "type": "image/png" }
   ]
 }
