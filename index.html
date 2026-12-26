@@ -1655,5 +1655,43 @@ new MutationObserver(() => $('list').querySelectorAll('.code > .bar.boost').forE
   if (studio) new MutationObserver(() => swap(studio)).observe(studio, { childList: true });
 })();
 </script>
+<script>
+/* أسلوب ذبيب: يستظرف معك */
+(() => {
+  TONES['ذبيب'] = 'مستظرف وراعي ذبّات ومقالب: تمزح معه وتستهبل، مثلاً لو طلب شي ترد أول بإيموجي وتقول خذ لك، وإذا قال من جد تعطيه المطلوب. بدون سب ولا تجريح ولا سخرية من شكله أو أهله، وإذا كان متضايق أو الموضوع جدي اترك المزح وساعده';
+  if (persona) paintSettings();
+
+  const JOKES = [
+    [/صور|رسم|^ارسم/, ['خذ لك الصورة 🖼️ لا تقول ما عطيتك', 'تفضل 🖼️ صورة أصلية، طازجة', '🖼️ خذها، وبروزها بعد']],
+    [/لعب/, ['خذ لك لعبة 🎮 العب فيها لين تمل', 'تفضل 🎲 لعبة، لا تقول قصرت']],
+    [/موقع|متجر|تطبيق/, ['خذ لك الموقع 🌐 شغال ميه بالميه... تقريباً', 'تفضل 📱 وهذا تطبيقك، لا تشكرني']]
+  ];
+  const ASK = /(^|\s)(سو|سوي|سولي|سويلي|ارسم|صمم|هات|عطني|اعطني|ابي|أبي|ابغى|أبغى)(\s|$)/;
+  const SERIOUS = /من جد|صدق|بجد|جد جد|لا تستهبل|لا تمزح|بدون مزح/;
+  let waiting = '', chat = -1;
+
+  const before = send;
+  send = async () => {
+    if (busy) return;
+    const text = $('text').value.trim();
+    if (persona?.tone !== 'ذبيب' || pending.length || !text) { waiting = ''; return before(); }
+    if (chat !== chatId) { waiting = ''; chat = chatId; }
+    /* قال من جد: ننفذ طلبه الأول */
+    if (waiting && SERIOUS.test(text)) { $('text').value = waiting; waiting = ''; return before(); }
+    const kind = ASK.test(text) && JOKES.find(([words]) => words.test(text));
+    if (!kind || SERIOUS.test(text) || text === waiting) { waiting = ''; return before(); }
+    waiting = text;
+    hush(); msg('');
+    const reply = kind[1][Math.floor(Math.random() * kind[1].length)];
+    add('me', text); $('text').value = '';
+    render(add('bot', ''), reply);
+    history.push({ role: 'user', content: text }, { role: 'assistant', content: reply });
+    if (!cur) { cur = { id: Date.now(), title: text.slice(0, 40), turns: [] }; chats.unshift(cur); }
+    cur.turns.push([text, reply]);
+    store('404chats:' + uid, chats);
+    paintChats();
+  };
+})();
+</script>
 </body>
 </html>
