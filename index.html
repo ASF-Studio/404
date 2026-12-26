@@ -825,5 +825,60 @@ $('mic').onclick = () => {
   };
 })();
 </script>
+<style>
+/* شاشة البداية */
+#hello{display:none;align-items:center;justify-content:center;gap:12px;margin:0 0 22px;padding:0 14px;text-align:center;font-size:clamp(26px,6vw,40px);font-weight:700}
+#hello .face{width:52px;height:52px}
+main.empty #hello{display:flex;margin-top:auto}
+main.empty #list{display:none}
+main.empty footer{flex-wrap:wrap;width:calc(100% - 24px);max-width:680px;margin:0 auto auto;padding:12px;border:1px solid #d5ddd9;border-radius:24px;box-shadow:0 8px 30px #0b7a4b1a}
+main.empty footer textarea{order:-1;flex-basis:100%;min-height:80px;border:0;outline:0}
+main.empty #send{margin-inline-start:auto}
+</style>
+<script>
+(() => {
+  const main = document.querySelector('main'), list = document.getElementById('list');
+  const hello = document.createElement('h1');
+  hello.id = 'hello';
+  hello.innerHTML = FACE;
+  hello.append('وش نسوي اليوم؟');
+  list.after(hello);
+  const paint = () => main.classList.toggle('empty', !list.childElementCount);
+  new MutationObserver(paint).observe(list, { childList: true });
+  paint();
+})();
+</script>
+<script>
+/* توليد الصور */
+(() => {
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'sq'; btn.textContent = '🎨';
+  btn.title = btn.ariaLabel = 'ارسم صورة';
+  $('send').before(btn);
+  btn.onclick = async () => {
+    const prompt = $('text').value.trim();
+    if (!prompt) return msg('اكتب وصف الصورة ثم اضغط 🎨');
+    btn.disabled = true; msg('');
+    add('me', prompt); $('text').value = '';
+    const out = add('bot', 'جاري الرسم...');
+    try {
+      const { data: { session } } = await db.auth.getSession();
+      const res = await fetch(URL_DB + '/functions/v1/img404', {
+        method: 'POST', signal: AbortSignal.timeout(60000),
+        headers: { apikey: KEY, Authorization: 'Bearer ' + session?.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.image) { out.textContent = data.error || 'ما قدرت أسوي الصورة'; return; }
+      const img = new Image(), link = document.createElement('a');
+      img.src = 'data:image/jpeg;base64,' + data.image; img.alt = prompt;
+      link.href = img.src; link.download = '404.jpg'; link.textContent = 'تحميل الصورة';
+      out.textContent = ''; out.append(img, link);
+      img.onload = () => link.scrollIntoView({ block: 'nearest' });
+    } catch { out.textContent = 'تعذر الاتصال، جرب مرة ثانية'; }
+    finally { btn.disabled = false; }
+  };
+})();
+</script>
 </body>
 </html>
