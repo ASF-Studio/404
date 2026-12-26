@@ -1407,5 +1407,102 @@ main.empty #hello{margin-bottom:14px}
 new MutationObserver(() => $('list').querySelectorAll('.code > .bar.boost').forEach(bar => bar.closest('.code').parentElement.append(bar)))
   .observe($('list'), { childList: true, subtree: true });
 </script>
+<style>
+#login.modal{background:radial-gradient(120% 90% at 80% 0%,#146c48 0%,#0b2e21 45%,#04110c 100%)}
+#login::before,#login::after{content:"";position:fixed;width:46vmax;height:46vmax;border-radius:50%;filter:blur(70px);background:#2ee59d33;animation:ux-float 11s ease-in-out infinite alternate;pointer-events:none}
+#login::before{top:-18vmax;left:-12vmax}#login::after{bottom:-22vmax;right:-14vmax;animation-delay:-5s}
+#login .win{position:relative;z-index:1;background:#ffffff0f;border:1px solid #ffffff26;backdrop-filter:blur(22px);color:#eafff4;border-radius:28px;padding:34px 28px;box-shadow:0 40px 90px #0009;animation:ux-rise .9s cubic-bezier(.2,.8,.2,1) both}
+#login .win input{background:#ffffff14;border-color:#ffffff30;color:#fff;padding:13px}
+#login .win button{background:transparent;border-color:#ffffff30;color:#eafff4}
+#login .win .go{background:linear-gradient(135deg,#2ee59d,#12a86b);border:0;color:#04110c;font-weight:700;padding:13px}
+#login .win p{color:#ffb4bd}#login .win .face{width:92px;height:92px;border-radius:26px;box-shadow:0 0 40px #2ee59d66}
+.ux{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;overflow:auto;text-align:center;color:#eafff4;background:radial-gradient(100% 80% at 50% 30%,#11553a,#04110c 75%);transition:opacity .6s,transform .6s}
+.ux.gone{opacity:0;transform:scale(1.04)}
+.ux .face{width:120px;height:120px;flex:none;border-radius:34px;box-shadow:0 0 60px #2ee59d77;animation:ux-logo 1.2s cubic-bezier(.2,.9,.2,1) both}
+.ux h1,.ux p{margin:0;animation:ux-rise .9s .7s both}.ux h1{font-size:clamp(28px,6vw,48px)}.ux p{color:#a7d9c4;animation-delay:1.2s}
+.ux form{width:min(420px,100%);display:flex;flex-direction:column;gap:12px;margin:auto;animation:ux-rise .8s both}
+.ux input,.ux form button{background:#ffffff12;border:1px solid #ffffff30;color:#fff;border-radius:14px;padding:12px;cursor:pointer}
+.ux input{text-align:center;cursor:text}.ux .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.ux form button.sel{background:#2ee59d;color:#04110c;border-color:#2ee59d}
+.ux form button.enter{background:linear-gradient(135deg,#2ee59d,#12a86b);color:#04110c;font-weight:700;border:0}
+.ux.cine::before,.ux.cine::after{content:"";position:absolute;left:0;right:0;height:11vh;background:#000;animation:ux-bar .7s ease both}
+.ux.cine::before{top:0}.ux.cine::after{bottom:0}
+.ux.open{animation:ux-open .9s cubic-bezier(.7,0,.2,1) forwards}
+@keyframes ux-rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes ux-logo{from{opacity:0;transform:scale(.4) rotate(-12deg);filter:blur(12px)}to{opacity:1;transform:none;filter:none}}
+@keyframes ux-float{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+@keyframes ux-bar{from{height:0}}
+@keyframes ux-open{from{clip-path:circle(150% at 50% 50%)}to{clip-path:circle(0 at 50% 50%)}}
+@media (prefers-reduced-motion:reduce){.ux,.ux *,.ux::before,.ux::after,#login *,#login::before,#login::after{animation-duration:.01ms!important;animation-delay:0s!important}}
+</style>
+<script>
+/* دخول فخم: ترحيب، ثم الاسم والشخصية، ثم دخول سينمائي */
+(() => {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const make = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text || ''; if (cls) e.className = cls; return e; };
+  const logo = () => { const s = make('span'); s.innerHTML = FACE; return s.firstChild; };
+  let sawLogin = false, stage = null;
+
+  async function intro() {
+    const view = stage = make('div', '', 'ux');
+    const alive = () => stage === view;
+    view.append(logo(), make('h1', 'أهلًا بك في 404'), make('p', 'رفيقك الذكي جاهز لك'));
+    document.body.append(view);
+    await wait(3000);
+    if (!alive()) return;
+    const form = make('form'), name = make('input'), pickd = { ...persona };
+    name.placeholder = 'وش نناديك؟'; name.maxLength = 30; name.required = true; name.value = nickname;
+    const group = (title, items, key) => {
+      const row = make('div', '', 'row');
+      items.forEach(([value, label]) => {
+        const b = make('button', label, pickd[key] === value ? 'sel' : '');
+        b.type = 'button';
+        b.onclick = () => { pickd[key] = value; [...row.children].forEach(x => x.className = x === b ? 'sel' : ''); };
+        row.append(b);
+      });
+      form.append(make('b', title), row);
+    };
+    form.append(name);
+    group('يكلمك كأنه', Object.entries(KINDS), 'kind');
+    group('أسلوبه', Object.keys(TONES).map(t => [t, t]), 'tone');
+    form.append(make('button', 'يلا ندخل', 'enter'));
+    view.classList.add('gone'); await wait(500);
+    if (!alive()) return;
+    view.replaceChildren(form); view.classList.remove('gone');
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const n = cleanName(name.value);
+      if (!n) return;
+      persona = pickd; store('404persona:' + uid, persona); paintSettings(); saveName(n);
+      view.classList.add('cine');
+      view.replaceChildren(logo(), make('h1', 'جاهزين يا ' + n + '؟'), make('p', 'ندخلك الحين...'));
+      await wait(2300);
+      view.classList.add('open'); await wait(900);
+      view.remove();
+    };
+  }
+
+  db.auth.onAuthStateChange((e, s) => {
+    if (!s) { sawLogin = true; stage?.remove(); stage = null; return; }
+    if (!sawLogin) return;
+    sawLogin = false;
+    setTimeout(() => { $('ask').hidden = true; intro(); });
+  });
+
+  /* الخروج يمسح الجلسة من الجهاز حتى لو السيرفر ما رد */
+  const leave = async () => {
+    try { await db.auth.signOut({ scope: 'local' }); }
+    catch { msg('ما قدرت أسجل الخروج، حدّث الصفحة'); }
+  };
+  $('out').onclick = () => { $('settings').hidden = true; leave(); };
+
+  /* إذا انتهت الجلسة: يجددها، وإذا ما قدر يرجعك لتسجيل الدخول */
+  new MutationObserver(async () => {
+    if (!/^401|سجل دخول/.test($('msg').textContent)) return;
+    const { data, error } = await db.auth.refreshSession();
+    if (error || !data.session) leave(); else msg('جددت الدخول، أرسل رسالتك مرة ثانية');
+  }).observe($('msg'), { childList: true });
+})();
+</script>
 </body>
 </html>
