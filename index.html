@@ -353,6 +353,22 @@ function copy(b, text) {
     setTimeout(() => setBtn(b, 'copy'), 1500);
   }).catch(() => msg('ما قدرت أنسخ'));
 }
+function openPreview(code) {
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#111;display:flex;flex-direction:column';
+  const close = document.createElement('button');
+  close.type = 'button'; close.textContent = '✕ إغلاق المعاينة';
+  close.style.cssText = 'padding:10px;font:16px system-ui;background:#0b7a4b;color:#fff;border:0;border-radius:0;cursor:pointer';
+  close.onclick = () => wrap.remove();
+  const frame = document.createElement('iframe');
+  frame.sandbox = 'allow-scripts allow-downloads';
+  frame.style.cssText = 'flex:1;width:100%;border:0';
+  frame.srcdoc = code;
+  frame.onload = () => frame.focus();
+  wrap.append(close);
+  document.body.append(wrap);
+  wrap.append(frame);
+}
 function codeBox(lang, code, done) {
   const box = document.createElement('div'), bar = document.createElement('div'), pre = document.createElement('pre');
   box.className = 'code'; bar.className = 'bar'; pre.textContent = code;
@@ -366,17 +382,7 @@ function codeBox(lang, code, done) {
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     });
-    let frame;
-    button(bar, 'play', 'معاينة', b => {
-      if (frame) { frame.remove(); frame = null; pre.hidden = false; return setBtn(b, 'play', 'معاينة'); }
-      frame = document.createElement('iframe');
-      frame.sandbox = 'allow-scripts allow-downloads';
-      frame.srcdoc = code;
-      pre.hidden = true;
-      box.append(frame);
-      frame.onload = () => frame.focus();
-      setBtn(b, 'x', 'رجوع للكود');
-    });
+    button(bar, 'play', 'معاينة', () => openPreview(code));
   }
   box.append(bar, pre);
   return box;
@@ -1257,7 +1263,6 @@ main.empty #hello{margin-bottom:14px}
     const codes = [...out.querySelectorAll(':scope > .code pre')].map(p => p.textContent);
     const err = codes.map(problem).find(Boolean);
     if (err) button(bar, 'x', 'فيه خطأ بالكتابة، صلّحه', () => ask('الكود فيه خطأ صياغة: ' + err + '\nصلحه وأعطني الملف كامل.'));
-    button(bar, 'eye', 'راجع وحسّن الكود', () => ask('راجع آخر كود سطر سطر: دور الأخطاء، الأزرار اللي ما تشتغل، العناصر أو المتغيرات الناقصة، ومشاكل الجوال والأمان. اذكرها باختصار ثم أعطني الكود كامل بعد الإصلاح.'));
   }))).observe($('list'), { childList: true, subtree: true });
 })();
 </script>
@@ -1396,33 +1401,9 @@ main.empty #hello{margin-bottom:14px}
 })();
 </script>
 <script>
-/* تشغيل بملء الشاشة: إطار معزول جديد برا صندوق الكود */
-(() => {
-  const open = code => {
-    const wrap = document.createElement('div');
-    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#111;display:flex;flex-direction:column';
-    const close = document.createElement('button');
-    close.type = 'button'; close.textContent = '✕ إغلاق';
-    close.style.cssText = 'padding:10px;font:16px system-ui;background:#0b7a4b;color:#fff;border:0;cursor:pointer';
-    close.onclick = () => wrap.remove();
-    const frame = document.createElement('iframe');
-    frame.sandbox = 'allow-scripts';
-    frame.style.cssText = 'flex:1;width:100%;border:0';
-    frame.srcdoc = code;
-    frame.onload = () => frame.focus();
-    wrap.append(close, frame);
-    document.body.append(wrap);
-  };
-  const add = () => $('list').querySelectorAll('.code:not([data-full])').forEach(box => {
-    const bar = box.querySelector('.bar');
-    const code = box.querySelector('pre')?.textContent || '';
-    if (!bar || ![...bar.querySelectorAll('button')].some(b => b.textContent.includes('معاينة'))) return;
-    box.dataset.full = '1';
-    button(bar, 'play', 'ملء الشاشة', () => open(code));
-  });
-  new MutationObserver(add).observe($('list'), { childList: true, subtree: true });
-  add();
-})();
+/* أزرار الاقتراحات تنزل تحت الرد */
+new MutationObserver(() => $('list').querySelectorAll('.code > .bar.boost').forEach(bar => bar.closest('.code').parentElement.append(bar)))
+  .observe($('list'), { childList: true, subtree: true });
 </script>
 </body>
 </html>
