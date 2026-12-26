@@ -1233,5 +1233,102 @@ main.empty #hello{margin-bottom:14px}
   };
 })();
 </script>
+<script>
+/* فحص الكود ومراجعته */
+(() => {
+  const check = js => {
+    if (/^\s*(import|export)\s/m.test(js)) return '';
+    try { new (Object.getPrototypeOf(async () => {}).constructor)(js); return ''; }
+    catch (e) { return e instanceof SyntaxError ? e.message : ''; }
+  };
+  function problem(code) {
+    if (/^\s*</.test(code)) {
+      for (const s of new DOMParser().parseFromString(code, 'text/html').scripts)
+        if (!s.src && (!s.type || s.type === 'text/javascript')) { const err = check(s.textContent); if (err) return err; }
+      return '';
+    }
+    return /\b(const|let|function)\b|=>/.test(code) && !/^\s*(def |SELECT|CREATE|<\?php)/i.test(code) && !/:\s*(string|number|boolean)\b|^\s*interface /m.test(code) ? check(code) : '';
+  }
+  const ask = text => { if (busy) return; $('text').value = text; send(); };
+
+  new MutationObserver(list => list.forEach(r => r.addedNodes.forEach(bar => {
+    const out = bar.parentElement;
+    if (bar.className !== 'bar' || !out?.closest('.bot') || !out.querySelector(':scope > .code')) return;
+    const codes = [...out.querySelectorAll(':scope > .code pre')].map(p => p.textContent);
+    const err = codes.map(problem).find(Boolean);
+    if (err) button(bar, 'x', 'فيه خطأ بالكتابة، صلّحه', () => ask('الكود فيه خطأ صياغة: ' + err + '\nصلحه وأعطني الملف كامل.'));
+    button(bar, 'eye', 'راجع وحسّن الكود', () => ask('راجع آخر كود سطر سطر: دور الأخطاء، الأزرار اللي ما تشتغل، العناصر أو المتغيرات الناقصة، ومشاكل الجوال والأمان. اذكرها باختصار ثم أعطني الكود كامل بعد الإصلاح.'));
+  }))).observe($('list'), { childList: true, subtree: true });
+})();
+</script>
+<script>
+/* يجرب لحاله: يبني، يشغل، يفحص، يعدل */
+(() => {
+  let on = load('404agent', true), running = false;
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  const paint = () => { toggle.textContent = on ? 'يجرب لحاله: شغال' : 'يجرب لحاله: طافي'; toggle.style.cssText = 'font-size:13px;padding:6px 10px' + (on ? ';background:#e3f4ec;border-color:#0b7a4b;color:#0b7a4b' : ''); toggle.setAttribute('aria-pressed', on); };
+  toggle.onclick = () => { on = !on; store('404agent', on); paint(); };
+  document.querySelector('header').append(toggle); paint();
+
+  /* هذا يشتغل داخل الصفحة المبنية */
+  const probe = () => {
+    const errors = [], note = e => errors.length < 8 && errors.push(String(e).slice(0, 200));
+    addEventListener('error', e => note(e.message ? e.message + ' (سطر ' + e.lineno + ')' : 'ملف ما تحمل'), true);
+    addEventListener('unhandledrejection', e => note(e.reason));
+    window.alert = () => {}; window.confirm = () => false; window.prompt = () => null;
+    addEventListener('load', () => setTimeout(() => {
+      const found = [], doc = document.documentElement;
+      if (doc.scrollWidth > innerWidth + 2) found.push('فيه تمرير أفقي على الجوال');
+      const dead = [...document.querySelectorAll('a[href^="#"]')].map(a => a.getAttribute('href').slice(1)).filter(h => h && !document.getElementById(h));
+      if (dead.length) found.push('روابط تودي لأقسام مو موجودة: ' + dead.slice(0, 5).join(', '));
+      if (!document.body.innerText.trim() && !document.querySelector('canvas,svg,img')) found.push('الصفحة فاضية');
+      [...document.querySelectorAll('button')].slice(0, 15).forEach(b => { try { b.click(); } catch (e) { note(e); } });
+      setTimeout(() => parent.postMessage({ test404: [...errors, ...found] }, '*'), 800);
+    }, 1200));
+  };
+
+  const test = code => new Promise(done => {
+    const frame = document.createElement('iframe');
+    frame.sandbox = 'allow-scripts';
+    frame.style.cssText = 'position:fixed;left:-9999px;top:0;width:390px;height:800px;border:0';
+    const finish = result => { clearTimeout(timer); removeEventListener('message', hear); frame.remove(); done(result); };
+    const hear = e => { if (e.source === frame.contentWindow && Array.isArray(e.data?.test404)) finish(e.data.test404); };
+    const timer = setTimeout(() => finish(['الصفحة علقت أو ما اكتمل تحميلها']), 10000);
+    addEventListener('message', hear);
+    const doctype = code.match(/^\s*<!doctype[^>]*>/i)?.[0] || '';
+    frame.srcdoc = doctype + '<script>(' + probe + ')()<\/script>' + code.slice(doctype.length);
+    document.body.append(frame);
+  });
+
+  const lastReply = () => history.at(-1)?.role === 'assistant' ? history.at(-1).content : '';
+  const lastPage = () => lastReply().match(/```html[^\S\n]*\n([\s\S]*?)```/i)?.[1];
+
+  const before = send;
+  send = async () => {
+    if (busy || running) return before();
+    const old = lastReply(), id = chatId;
+    await before();
+    if (!on || id !== chatId || lastReply() === old || !lastPage()) return;
+    running = true;
+    try {
+      for (let round = 1; round <= 2; round++) {
+        const page = lastPage();
+        if (!page) break;
+        msg('أجرب الموقع...');
+        const found = await test(page);
+        msg('');
+        /* إذا المستخدم بدأ يكتب أو غير المحادثة نوقف */
+        if (!on || busy || id !== chatId || $('text').value.trim() || pending.length) break;
+        if (round === 2 && !found.length) break;
+        $('text').value = 'فحص تلقائي للموقع (الجولة ' + round + '): ' + (found.length ? 'طلعت هالمشاكل: ' + found.join(' | ') + '. صلحها.' : 'ما طلعت أخطاء تشغيل.') + (round === 1 ? ' وبعد راجع التصميم كمصمم: المسافات، الألوان، وضوح العناوين، شكل الجوال، وأي زر ما يسوي شي. حسنه وأعطني الملف كامل.' : ' أعطني الملف كامل.');
+        current = null;
+        await before();
+        if (current?.byUser) break;
+      }
+    } finally { running = false; msg(''); }
+  };
+})();
+</script>
 </body>
 </html>
