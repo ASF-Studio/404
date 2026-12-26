@@ -1087,5 +1087,151 @@ main.empty #hello{margin-bottom:14px}
 </style>`);
 })();
 </script>
+<script>
+/* تعديل الصور + تقييمها */
+(() => {
+  const EDIT = /^(?:(?:ممكن|لو سمحت|طيب|ابي|ابغي|تقدر|يا 404)\s+)*(?:ت?ضيف|ت?ضف|اضف|اضيف|ت?شيل|احذف|امسح|ت?غير|خل|حط|ت?عدل|بدل|لون|حول|البس)/;
+  const norm = t => t.replace(/[\u064B-\u0652ـ]/g, '').replace(/[أإآ]/g, 'ا').trim();
+
+  async function editImage(src, prompt) {
+    const id = chatId, stop = current = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 90000);
+    busy = true; setBtn($('send'), 'stop'); $('send').ariaLabel = 'إيقاف';
+    const out = add('bot', 'جاري التعديل...');
+    try {
+      /* الموديل يقبل صورة أصغر من 512 */
+      const pic = await openImage(src), k = Math.min(1, 511 / Math.max(pic.width, pic.height)), c = document.createElement('canvas');
+      c.width = Math.round(pic.width * k); c.height = Math.round(pic.height * k);
+      c.getContext('2d').drawImage(pic, 0, 0, c.width, c.height);
+      const { data: { session } } = await db.auth.getSession();
+      const res = await fetch(URL_DB + '/functions/v1/img404', {
+        method: 'POST', signal: stop.signal,
+        headers: { apikey: KEY, Authorization: 'Bearer ' + session?.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, image: c.toDataURL('image/jpeg', 0.9).split(',')[1], width: c.width, height: c.height })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.image) out.textContent = data.error || 'ما قدرت أعدل الصورة';
+      else if (id === chatId) {
+        const img = new Image(), link = document.createElement('a');
+        img.src = 'data:image/jpeg;base64,' + data.image; img.alt = prompt;
+        link.href = img.src; link.download = '404.jpg'; link.textContent = 'تحميل الصورة';
+        img.onload = () => link.scrollIntoView({ block: 'nearest' });
+        out.textContent = ''; out.append(img, link);
+        history.push({ role: 'user', content: prompt }, { role: 'assistant', content: 'عدلت لك الصورة.' });
+      }
+    } catch { out.textContent = stop.signal.aborted ? 'وقفت التعديل' : 'تعذر الاتصال، جرب مرة ثانية'; }
+    clearTimeout(timer);
+    if (id === chatId) idle();
+  }
+
+  const before = send;
+  send = async () => {
+    if (busy) return;
+    await queue;
+    const text = $('text').value.trim();
+    const last = $('list').lastElementChild?.querySelector('.bot img, img');
+    const source = pending.length === 1 ? 'data:image/jpeg;base64,' + pending[0]
+      : !pending.length && last?.closest('.bot') ? last.src : '';
+    if (!source || !EDIT.test(norm(text))) return before();
+    rec?.abort(); hush(); msg('');
+    add('me', text, [...pending]); $('text').value = ''; clearPhoto();
+    await editImage(source, text);
+  };
+
+  /* صح وغلط تحت كل صورة */
+  function rate(img) {
+    const out = img.parentElement;
+    if (out.querySelector('.rate')) return;
+    const bar = document.createElement('div'); bar.className = 'bar rate';
+    let form;
+    const yes = button(bar, 'like', '', () => { yes.classList.add('on'); no.classList.remove('on'); form?.remove(); form = null; });
+    const no = button(bar, 'x', '', () => {
+      no.classList.add('on'); yes.classList.remove('on');
+      if (form) return;
+      form = document.createElement('div'); form.className = 'bar';
+      const why = document.createElement('input'); why.placeholder = 'وش تبيني أغير؟';
+      form.append(why);
+      button(form, 'edit', 'عدّلها', () => {
+        const t = why.value.trim();
+        if (busy || !t) return;
+        form.remove(); form = null;
+        add('me', t);
+        editImage(img.src, t);
+      });
+      bar.after(form);
+    });
+    yes.ariaLabel = 'عجبني'; no.ariaLabel = 'ما عجبني';
+    out.append(bar);
+  }
+  new MutationObserver(list => list.forEach(r => r.addedNodes.forEach(x => {
+    if (x.tagName === 'IMG' && r.target.closest('.bot')) rate(x);
+  }))).observe($('list'), { childList: true, subtree: true });
+})();
+</script>
+<script>
+/* تقوية البرمجة */
+(() => {
+  const CODE = /كود|برمج|جافا|سكربت|موقع|صفحة|لعبة|تطبيق|خطأ|خلل|ما يشتغل|javascript|html|css|error|bug|sql|function/i;
+  const RULES = '[أنت مبرمج خبير. افهم المطلوب بالضبط قبل الكتابة. اكتب كود كامل يشتغل من أول مرة بدون "أكمل الباقي". راجع ذهنياً: أسماء المتغيرات والدوال، العناصر اللي تناديها موجودة، الأقواس، await، ومعالجة الأخطاء. إذا كان فيه خلل فاشرح سببه بسطر ثم أعط الإصلاح. لا تخترع مكتبات أو دوال، ولو ما أنت متأكد قل. لا تحط مفاتيح سرية في كود الصفحة.]\n';
+  const style = withStyle;
+  withStyle = messages => {
+    const coding = CODE.test(messages.at(-1).content), out = style(messages);
+    if (coding) out.at(-1).content = RULES + out.at(-1).content;
+    return out;
+  };
+
+  /* إذا طلع خطأ في المعاينة يظهر زر يصلحه */
+  const HOOK = '<script>(()=>{const s=m=>parent.postMessage({err404:String(m).slice(0,300)},"*");addEventListener("error",e=>s(e.message+" (سطر "+e.lineno+")"));addEventListener("unhandledrejection",e=>s(e.reason))})()<\/script>';
+  const frames = new Set();
+  new MutationObserver(list => list.forEach(r => r.addedNodes.forEach(x => {
+    if (x.tagName !== 'IFRAME') return;
+    const code = x.srcdoc, doctype = code.match(/^\s*<!doctype[^>]*>/i)?.[0] || '';
+    x.srcdoc = doctype + HOOK + code.slice(doctype.length);
+    frames.add(x);
+  }))).observe($('list'), { childList: true, subtree: true });
+  addEventListener('message', e => {
+    const err = e.data?.err404;
+    if (typeof err !== 'string') return;
+    for (const f of frames) {
+      if (!f.isConnected) { frames.delete(f); continue; }
+      if (f.contentWindow !== e.source || f.parentElement.querySelector('.fix')) continue;
+      const bar = document.createElement('div'); bar.className = 'bar fix';
+      button(bar, 'edit', 'فيه خطأ، صلّحه', () => {
+        if (busy) return;
+        $('text').value = 'الكود طلع فيه هذا الخطأ: ' + err + '\nصلحه وأعطني الملف كامل.';
+        bar.remove(); send();
+      });
+      f.before(bar);
+    }
+  });
+})();
+</script>
+<script>
+/* يصير أذكى: تفكير أفضل وذاكرة */
+(() => {
+  const key = () => '404memory:' + uid;
+  const style = withStyle;
+  withStyle = messages => {
+    const raw = messages.at(-1).content.trim();
+    let facts = load(key(), []);
+    if (/^(انس|انسى|امسح) (كل شي|كل شيء|الذاكرة|ذاكرتك)$/.test(raw)) store(key(), facts = []);
+    else {
+      const m = raw.match(/^(?:تذكر|تذكّر|احفظ)\s+(?:إن|ان|أن)?\s*(.{3,200})$/);
+      if (m && !facts.includes(m[1])) store(key(), facts = [...facts, m[1]].slice(-20));
+    }
+    const out = style(messages), last = out.at(-1);
+    let rules = 'قبل ما ترد: افهم قصد المستخدم حتى لو فيه أخطاء إملائية، وفكر خطوة خطوة في الحساب والمنطق وراجع النتيجة. جاوب على السؤال مباشرة أول. إذا ما تعرف أو المعلومة ممكن تكون تغيرت فقل بصراحة ولا تخترع. إذا الطلب مو واضح مرة اسأل سؤال واحد.';
+    rules += ' تاريخ اليوم: ' + new Date().toLocaleDateString('ar-SA-u-ca-gregory', { dateStyle: 'full' }) + '.';
+    if (facts.length) rules += ' معلومات طلب المستخدم تتذكرها: ' + facts.join(' | ').replace(/[\[\]]/g, '') + '.';
+    last.content = `[${rules}]\n${last.content}`;
+    /* يتذكر أكثر من المحادثة الحالية */
+    const older = (cur?.turns || []).slice(-10, -4).flatMap(([q, a]) => [
+      { role: 'user', content: q.slice(0, 300) },
+      { role: 'assistant', content: a.replace(/```[\s\S]*?(```|$)/g, '[كود]').slice(0, 500) }
+    ]);
+    return [...older, ...out];
+  };
+})();
+</script>
 </body>
 </html>
