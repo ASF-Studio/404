@@ -1371,7 +1371,23 @@ main.empty #hello{margin-bottom:14px}
       } });
     }
   });
-  const tag = '<script>(' + shim + ')()<\/script>';
+  /* يكتب سبب الخلل داخل المعاينة بدل الشاشة البيضا */
+  const show = offset => {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;background:#fff1f1;color:#a40000;border:2px solid #a40000;border-radius:10px;padding:10px;font:15px/1.6 system-ui;direction:rtl;max-height:45%;overflow:auto';
+    const add = text => {
+      const line = document.createElement('div'); line.textContent = text; box.append(line);
+      if (!box.isConnected) document.documentElement.append(box);
+    };
+    addEventListener('error', e => { if (e.message) add('خطأ في الكود: ' + e.message + ' (سطر ' + (e.lineno - offset) + ')'); });
+    addEventListener('unhandledrejection', e => add('خطأ في الكود: ' + e.reason));
+    addEventListener('load', () => setTimeout(() => {
+      const b = document.body;
+      if (!box.isConnected && b && !b.innerText.trim() && !b.querySelector('canvas,svg,img,button,input,video')) add('الكود ما رسم أي شي على الشاشة.');
+    }, 1500));
+  };
+  const body = '(' + shim + ')();(' + show + ')(';
+  const tag = '<script>' + body + (body.split('\n').length - 1) + ')<\/script>';
   new MutationObserver(list => list.forEach(r => r.addedNodes.forEach(f => {
     if (f.tagName !== 'IFRAME' || !f.srcdoc || !f.hasAttribute('sandbox')) return;
     const doctype = f.srcdoc.match(/^\s*<!doctype[^>]*>/i)?.[0] || '';
