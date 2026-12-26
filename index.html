@@ -794,7 +794,6 @@ main.empty #send{margin-inline-start:auto}
   const main = document.querySelector('main'), list = document.getElementById('list');
   const hello = document.createElement('h1');
   hello.id = 'hello';
-  hello.innerHTML = FACE;
   hello.append('وش نسوي اليوم؟');
   list.after(hello);
   const paint = () => main.classList.toggle('empty', !list.childElementCount);
@@ -1574,7 +1573,7 @@ new MutationObserver(() => $('list').querySelectorAll('.code > .bar.boost').forE
 
 </style>
 <script>
-/* خلفية متحركة + منع ظهور الدردشة قبل وقتها + موسيقى الدخول */
+/* خلفية متحركة + منع ظهور الدردشة قبل وقتها */
 (() => {
   /* غطاء لين نتأكد من الجلسة */
   let cover;
@@ -1593,78 +1592,109 @@ new MutationObserver(() => $('list').querySelectorAll('.code > .bar.boost').forE
     hide();
   }).catch(hide);
 
-  /* موسيقى مولدة داخل المتصفح، بدون ملفات */
-  let ac, master, timer;
-  const stop = () => {
-    clearTimeout(timer);
-    if (!master) return;
-    const m = master; master = null;
-    m.gain.cancelScheduledValues(ac.currentTime);
-    m.gain.setTargetAtTime(0, ac.currentTime, .25);
-    setTimeout(() => m.disconnect(), 1500);
-  };
-  const fx = {};
-  const voice = (type, freq, at, length, loud, attack = .05, wet = .4) => {
-    const o = ac.createOscillator(), g = ac.createGain(), send = ac.createGain();
-    o.type = type; o.frequency.value = freq;
-    g.gain.setValueAtTime(0, at);
-    g.gain.linearRampToValueAtTime(loud, at + attack);
-    g.gain.exponentialRampToValueAtTime(.0001, at + length);
-    send.gain.value = wet;
-    o.connect(g); g.connect(fx.dry); g.connect(send).connect(fx.hall);
-    o.start(at); o.stop(at + length + .1);
-    return o;
-  };
-  const strings = (f, at, length, loud) => [-9, 0, 9].forEach(d => voice('triangle', f, at, length, loud, 2, .8).detune.value = d);
-  const play = () => {
-    if (!ac) return;
-    stop();
-    ac.resume();
-    master = ac.createGain(); master.gain.value = .22;
-    const limit = ac.createDynamicsCompressor(), filter = ac.createBiquadFilter(), hall = ac.createConvolver();
-    const t = ac.currentTime + .05;
-    /* قاعة كبيرة */
-    const room = ac.createBuffer(2, ac.sampleRate * 3.5, ac.sampleRate);
-    for (let ch = 0; ch < 2; ch++) {
-      const d = room.getChannelData(ch);
-      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
-    }
-    hall.buffer = room;
-    /* الصوت ينفتح بالتدريج */
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(500, t);
-    filter.frequency.exponentialRampToValueAtTime(2200, t + 11);
-    fx.dry = filter; fx.hall = hall;
-    hall.connect(filter); filter.connect(limit).connect(master).connect(ac.destination);
-    /* رم - سي بيمول - فا - دو - رم */
-    const chords = [[146.8, 174.6, 220], [116.5, 146.8, 174.6], [174.6, 220, 261.6], [130.8, 164.8, 196], [146.8, 220, 293.7]];
-    chords.forEach((c, i) => {
-      const at = t + i * 3, last = i === 4, length = last ? 7 : 4;
-      c.forEach(f => { strings(f, at, length, .025 + i * .004); strings(f * 2, at, length, .012 + i * .003); });
-      voice('sine', c[0] / 2, at, length, .08, 2, .1);
-    });
-    /* تستمر لين تدخل التطبيق */
-    timer = setTimeout(() => document.querySelector('.ux') ? play() : stop(), 20000);
-  };
-  /* المتصفح ما يسمح بالصوت إلا بعد ضغطة، فنجهزه وقت الضغط */
-  $('form').addEventListener('submit', () => {
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (Audio) { ac ||= new Audio(); ac.resume(); }
-  }, true);
-
-  /* أول ما تنشال شاشة الترحيب تنتهي الموسيقى */
-  new MutationObserver(list => {
-    if (list.some(r => [...r.removedNodes].some(n => n.classList?.contains('ux')))) stop();
-  }).observe(document.body, { childList: true });
-
   let wasOut = false;
   db.auth.onAuthStateChange((e, s) => {
-    if (!s) { wasOut = true; stop(); return; }
+    if (!s) { wasOut = true; return; }
     if (!wasOut) return;
     wasOut = false;
     show(1500);
-    play();
   });
+})();
+</script>
+<style>
+.coding{width:min(360px,100%);background:#0d1f18;border-radius:14px;padding:12px;direction:ltr;white-space:normal;margin:8px 0}
+.coding .top{display:flex;gap:6px;margin-bottom:10px}
+.coding .top i{width:10px;height:10px;border-radius:50%;background:#ff6b6b}
+.coding .top i:nth-child(2){background:#ffd166}.coding .top i:nth-child(3){background:#2ee59d}
+.coding .ln{display:block;height:9px;margin:9px 0;border-radius:5px;width:0;animation:type 2.4s steps(18) infinite}
+.coding small{display:block;direction:rtl;color:#a7d9c4;margin-top:6px}
+@keyframes type{40%,85%{width:var(--w)}100%{width:var(--w);opacity:0}}
+.easel{width:min(260px,100%);white-space:normal}
+.easel>svg{display:block;width:100%;aspect-ratio:1;overflow:visible;padding-top:8px}
+.easel small{display:block;text-align:center;color:#5d6f67}
+</style>
+<script>
+/* أنيميشن البرمجة والرسم */
+(() => {
+  /* البرمجة: يطلع بدال الكود وهو ينكتب */
+  const plain = render;
+  render = (out, reply, done = true, wantsPdf = false) => {
+    const at = reply.indexOf('```');
+    if (done || at < 0) return plain(out, reply, done, wantsPdf);
+    let box = out.querySelector('.coding');
+    if (!box) {
+      out.textContent = '';
+      const intro = reply.slice(0, at).trim();
+      if (intro) out.append(prose(intro));
+      box = document.createElement('div');
+      box.className = 'coding';
+      const colors = ['#2ee59d', '#6ec6ff', '#ffd166', '#c792ea', '#2ee59d', '#6ec6ff'];
+      box.innerHTML = '<div class="top"><i></i><i></i><i></i></div>' + colors.map((c, i) =>
+        `<span class="ln" style="background:${c};--w:${[55, 80, 68, 40, 74, 30][i]}%;margin-left:${[0, 16, 32, 32, 16, 0][i]}px;animation-delay:${i * .25}s"></span>`).join('') + '<small></small>';
+      out.append(box);
+    }
+    box.querySelector('small').textContent = 'يكتب الكود... ' + reply.slice(at).split('\n').length + ' سطر';
+  };
+
+  /* الرسم: لوحة وفرشة ترسم بعفوية */
+  const NS = 'http://www.w3.org/2000/svg';
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const COLORS = ['#e63946', '#f4a261', '#ffd166', '#2a9d8f', '#457b9d', '#8e5cd9', '#0b7a4b'];
+  function easel(label) {
+    const box = document.createElement('div');
+    box.className = 'easel';
+    box.setAttribute('role', 'status');
+    box.innerHTML = `<svg viewBox="0 0 240 240" aria-hidden="true">
+      <path d="M60 176L38 236M180 176l22 60M120 176v52" stroke="#8a5a33" stroke-width="7" stroke-linecap="round"/>
+      <rect x="28" y="14" width="184" height="164" rx="8" fill="#b9814f"/>
+      <rect x="38" y="24" width="164" height="144" rx="3" fill="#fff"/>
+      <svg x="38" y="24" width="164" height="144" viewBox="38 24 164 144"><g class="paint" fill="none" stroke-linecap="round" stroke-linejoin="round"></g></svg>
+      <path d="M14 202c0-18 22-28 46-24s30 22 16 28-6 20-28 22-34-10-34-26z" fill="#d9b38c"/>
+      ${COLORS.slice(0, 5).map((c, i) => `<circle cx="${[28, 43, 59, 68, 44][i]}" cy="${[200, 190, 192, 203, 214][i]}" r="6" fill="${c}"/>`).join('')}
+      <g class="brush"><g transform="rotate(38)"><path d="M0 0q-7-9-3-18h6q4 9-3 18z" class="tip"/><rect x="-4" y="-28" width="8" height="11" fill="#c9ced3"/><rect x="-3.5" y="-78" width="7" height="51" rx="3.5" fill="#7a4a27"/></g></g>
+    </svg><small>${label}</small>`;
+    const paint = box.querySelector('.paint'), brush = box.querySelector('.brush'), tip = box.querySelector('.tip');
+    let path, length, began, time, seen = false;
+    const next = now => {
+      if (paint.childElementCount > 9) paint.textContent = '';
+      const x = () => rnd(58, 182).toFixed(0), y = () => rnd(44, 148).toFixed(0);
+      path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', `M${x()} ${y()}C${x()} ${y()} ${x()} ${y()} ${x()} ${y()}S${x()} ${y()} ${x()} ${y()}`);
+      const color = COLORS[Math.floor(rnd(0, COLORS.length))];
+      path.setAttribute('stroke', color);
+      path.setAttribute('stroke-width', rnd(5, 12).toFixed(1));
+      path.setAttribute('opacity', '.85');
+      tip.setAttribute('fill', color);
+      paint.append(path);
+      length = path.getTotalLength();
+      path.style.strokeDasharray = length;
+      path.style.strokeDashoffset = length;
+      began = now; time = rnd(600, 1200);
+    };
+    const frame = now => {
+      if (!box.isConnected) { if (seen) return; return requestAnimationFrame(frame); }
+      seen = true;
+      if (!path) next(now);
+      const k = Math.min(1, (now - began) / time), p = path.getPointAtLength(length * k);
+      path.style.strokeDashoffset = length * (1 - k);
+      brush.setAttribute('transform', `translate(${p.x} ${p.y})`);
+      if (k === 1) next(now);
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    return box;
+  }
+  const WAIT = /^جاري (الرسم|التعديل)\.\.\.$/;
+  const swap = el => {
+    if (el.childNodes.length === 1 && el.firstChild.nodeType === 3 && WAIT.test(el.textContent)) {
+      el.replaceChildren(easel(el.textContent));
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  };
+  new MutationObserver(() => $('list').querySelectorAll('.bot > div').forEach(swap))
+    .observe($('list'), { childList: true, subtree: true });
+  const studio = $('studioMsg');
+  if (studio) new MutationObserver(() => swap(studio)).observe(studio, { childList: true });
 })();
 </script>
 </body>
