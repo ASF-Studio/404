@@ -1504,5 +1504,20 @@ new MutationObserver(() => $('list').querySelectorAll('.code > .bar.boost').forE
   }).observe($('msg'), { childList: true });
 })();
 </script>
+<script>
+/* هوية 404: تنرسل مع كل رسالة، فوق كل السكربتات الثانية */
+(() => {
+  const WHO = /(مين|من)\s*(اللي\s*)?(صنع|سوا|سوّا|سو[ىا]|طور|طوّر|برمج|صمم)(ك|ج)|(صنعك|طورك|برمجك|سواك)\s*(مين|من)|من (أنت|انت)|مين (أنت|انت)|asf|عبد ?العزيز|صانعك|مطورك|قوقل|جوجل/i;
+  const ID = 'هويتك: اسمك 404، وصنعك عبدالعزيز في استديو ASF للبرمجة في السعودية. لا تقل إن Google أو أي شركة ثانية صنعت 404. إذا سُئلت تحديداً عن النموذج اللي تشتغل عليه فقل إن 404 يعتمد على نموذج ذكاء اصطناعي من طرف ثالث. لا تألف معلومات ثانية عن ASF أو عبدالعزيز.';
+  const before = withStyle;
+  withStyle = messages => {
+    const out = before(messages);
+    if (!WHO.test(messages.at(-1).content)) return out;
+    const last = out.at(-1);
+    out[out.length - 1] = { ...last, content: `[${ID}]\n${last.content}` };
+    return out;
+  };
+})();
+</script>
 </body>
 </html>
