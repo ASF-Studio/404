@@ -1262,15 +1262,10 @@ main.empty #hello{margin-bottom:14px}
 })();
 </script>
 <script>
-/* يجرب لحاله: يبني، يشغل، يفحص، يعدل */
+/* إذا اشتكى المستخدم من أخطاء: يجرب الموقع ويراجعه ويصلحه لحاله */
 (() => {
-  let on = load('404agent', true), running = false;
-  const toggle = document.createElement('button');
-  toggle.type = 'button';
-  const paint = () => { toggle.textContent = on ? 'يجرب لحاله: شغال' : 'يجرب لحاله: طافي'; toggle.style.cssText = 'font-size:13px;padding:6px 10px' + (on ? ';background:#e3f4ec;border-color:#0b7a4b;color:#0b7a4b' : ''); toggle.setAttribute('aria-pressed', on); };
-  toggle.onclick = () => { on = !on; store('404agent', on); paint(); };
-  document.querySelector('header').append(toggle); paint();
-
+  let running = false, extra = '';
+  const COMPLAIN = /غلط|[أا]خط[أا]|خط[أا] |ما (يشتغل|تشتغل|يضبط|ضبط)|خربان|خرب|مشكل[ةه]|(ما|مو) ?(أعرف|اعرف|عارف|عرفت) ?[أا]راجع|راجع(ه|ها)? ?(انت|أنت)|صلح/;
   /* هذا يشتغل داخل الصفحة المبنية */
   const probe = () => {
     const errors = [], note = e => errors.length < 8 && errors.push(String(e).slice(0, 200));
@@ -1301,32 +1296,46 @@ main.empty #hello{margin-bottom:14px}
     document.body.append(frame);
   });
 
-  const lastReply = () => history.at(-1)?.role === 'assistant' ? history.at(-1).content : '';
-  const lastPage = () => lastReply().match(/```html[^\S\n]*\n([\s\S]*?)```/i)?.[1];
+  const lastPage = () => {
+    for (let i = history.length - 1; i >= 0; i--) {
+      const m = history[i].role === 'assistant' && history[i].content.match(/```html[^\S\n]*\n([\s\S]*?)```/i);
+      if (m) return m[1];
+    }
+  };
+  const report = found => found.length ? 'الفحص التلقائي لقى: ' + found.join(' | ') + '.' : 'الفحص التلقائي ما لقى أخطاء تشغيل، فراجع منطق الكود بنفسك.';
+
+  const style = withStyle;
+  withStyle = messages => {
+    const out = style(messages);
+    if (extra) out.at(-1).content = `[${extra}]\n` + out.at(-1).content;
+    return out;
+  };
 
   const before = send;
   send = async () => {
     if (busy || running) return before();
-    const old = lastReply(), id = chatId;
-    await before();
-    if (!on || id !== chatId || lastReply() === old || !lastPage()) return;
+    const text = $('text').value.trim(), page = lastPage(), id = chatId;
+    if (pending.length || !page || !COMPLAIN.test(text)) return before();
     running = true;
     try {
-      for (let round = 1; round <= 2; round++) {
-        const page = lastPage();
-        if (!page) break;
-        msg('أجرب الموقع...');
-        const found = await test(page);
-        msg('');
-        /* إذا المستخدم بدأ يكتب أو غير المحادثة نوقف */
-        if (!on || busy || id !== chatId || $('text').value.trim() || pending.length) break;
-        if (round === 2 && !found.length) break;
-        $('text').value = 'فحص تلقائي للموقع (الجولة ' + round + '): ' + (found.length ? 'طلعت هالمشاكل: ' + found.join(' | ') + '. صلحها.' : 'ما طلعت أخطاء تشغيل.') + (round === 1 ? ' وبعد راجع التصميم كمصمم: المسافات، الألوان، وضوح العناوين، شكل الجوال، وأي زر ما يسوي شي. حسنه وأعطني الملف كامل.' : ' أعطني الملف كامل.');
-        current = null;
-        await before();
-        if (current?.byUser) break;
-      }
-    } finally { running = false; msg(''); }
+      msg('أراجع الموقع...');
+      const found = await test(page);
+      msg('');
+      if (id !== chatId || busy) return;
+      extra = report(found) + ' راجع الكود سطر سطر وأصلح كل الأخطاء، حتى اللي المستخدم ما ذكرها، وأعط الملف كامل.';
+      const old = history.at(-1)?.content;
+      current = null;
+      await before();
+      extra = '';
+      const fixed = lastPage();
+      if (current?.byUser || id !== chatId || history.at(-1)?.content === old || !fixed || fixed === page) return;
+      msg('أتأكد من التعديل...');
+      const left = await test(fixed);
+      msg('');
+      if (!left.length || busy || id !== chatId || $('text').value.trim() || pending.length) return;
+      $('text').value = 'باقي مشاكل بعد الفحص: ' + left.join(' | ') + '. صلحها وأعطني الملف كامل.';
+      await before();
+    } finally { running = false; extra = ''; msg(''); }
   };
 })();
 </script>
