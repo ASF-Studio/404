@@ -611,12 +611,13 @@ async function send() {
   try {
     const { data: { session } } = await db.auth.getSession();
     const team = window.teamFor?.(text) || [];
-    let res = await fetch(`${URL_DB}/functions/v1/${team.length ? 'agent404' : 'call404'}`, {
+    const light = !team.length && !needImage && text.length < 200 && !/سو|ابني|برمج|صمم|كود|لعب|موقع|تجميع|صلح|عدل|عدّل/.test(text);
+    let res = await fetch(`${URL_DB}/functions/v1/${light ? 'ai404' : team.length ? 'agent404' : 'call404'}`, {
       method: 'POST', signal: stop.signal,
       headers: { apikey: KEY, Authorization: 'Bearer ' + session?.access_token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: withStyle(history), image: needImage && lastImage || null, team })
-    });
-    if (!res.ok && !needImage) res = await fetch(`${URL_DB}/functions/v1/ai404`, {
+      body: JSON.stringify({ messages: withStyle(history), image: needImage && lastImage || null, team, light })
+    }).catch(e => { if (stop.signal.aborted) throw e; return { ok: false, status: 0, text: async () => 'ما وصل للخدمة' }; });
+    if (!res.ok && !needImage) res = await fetch(`${URL_DB}/functions/v1/${light ? 'call404' : 'ai404'}`, {
       method: 'POST', signal: stop.signal,
       headers: { apikey: KEY, Authorization: 'Bearer ' + session?.access_token, 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages: withStyle(history) })
